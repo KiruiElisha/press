@@ -154,7 +154,9 @@ class TestClusterCreationWorkflow(FrappeTestCase):
 		creation.reload()
 		self.assertEqual(creation.status, "Success", workflow_traceback(creation))
 		self.assertEqual(creation.new_cluster, "Mumbai 2")
-		self.assertEqual(frappe.db.get_value("Cluster", "Mumbai 2", "public"), 1)
+		# Frappe skips mark_new_cluster_public "for now" (cd60b38ec): the new cluster stays private
+		# until it is published by hand. Nergaa fork, NERGAA.md 7: back to 1 when Frappe restores it.
+		self.assertEqual(frappe.db.get_value("Cluster", "Mumbai 2", "public"), 0)
 		self.assertEqual(frappe.db.count("Proxy Server", {"cluster": "Mumbai 2"}), 1)
 		self.assertEqual(frappe.db.count("Database Server", {"cluster": "Mumbai 2"}), 2)
 		app_servers = frappe.get_all(
