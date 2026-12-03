@@ -41,12 +41,6 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    not at the end of the type union"), so "Check for Changes and Lint" failed on a sync that touched the file and
    the server tests behind it never ran. Same type, no behaviour change. Drop once Frappe reorders it.
 
-7. `press/press/doctype/cluster_creation/test_cluster_creation.py` — Frappe's cd60b38ec ("skip marking the new
-   cluster as public for now") comments out `mark_new_cluster_public()` in Cluster Creation's workflow but leaves
-   `test_creation_provisions_a_proxy_and_server_pairs_and_publishes_the_new_cluster` expecting `public == 1`, so
-   it fails on upstream master too. The test now expects the new cluster to stay private (0), still checking the
-   same step. Drop once Frappe restores the call or fixes its test.
-
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
