@@ -27,6 +27,10 @@
 
 - name: Unhold Ubuntu NGINX Packages
   shell: apt-mark showhold | grep -E '^(nginx|libnginx-mod-)' | xargs -r apt-mark unhold
+  register: nginx_unhold
+  until: nginx_unhold.failed == false
+  retries: 15
+  delay: 120
 
 - name: Test NGINX Configuration
   command: nginx -t

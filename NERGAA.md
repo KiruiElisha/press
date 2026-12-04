@@ -41,6 +41,11 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    not at the end of the type union"), so "Check for Changes and Lint" failed on a sync that touched the file and
    the server tests behind it never ran. Same type, no behaviour change. Drop once Frappe reorders it.
 
+7. `press/playbooks/roles/nginx_revert/tasks/main.yml` — "Unhold Ubuntu NGINX Packages" retries (register,
+   until, retries 15, delay 120) like the Wazuh agent's unhold. Unattended upgrades can hold the dpkg lock and
+   fail `apt-mark`, and the repository's own Semgrep rule `apt-without-retries` blocked the sync that brought the
+   playbook in. Drop once Frappe adds the retries.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
