@@ -81,7 +81,8 @@ class TestTroubleshootSettings(FrappeTestCase):
 		configure_settings(consent_notice="Data goes to the model.")
 		settings = frappe.get_doc("Troubleshoot Settings")
 		settings.system_prompt = "Help {team} with {resource}, briefly."
-		settings.save()
+		# Frappe skips versions in tests unless asked (`ignore_version` defaults to `frappe.in_test`)
+		settings.save(ignore_version=False)
 
 		version = frappe.get_last_doc(
 			"Version", filters={"ref_doctype": "Troubleshoot Settings", "docname": "Troubleshoot Settings"}

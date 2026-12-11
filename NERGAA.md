@@ -46,6 +46,11 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    fail `apt-mark`, and the repository's own Semgrep rule `apt-without-retries` blocked the sync that brought the
    playbook in. Drop once Frappe adds the retries.
 
+8. `press/press/doctype/troubleshoot_settings/test_troubleshoot_settings.py` — the version test saves with
+   `ignore_version=False`. Frappe's `Document._save` sets `ignore_version = frappe.in_test` when it isn't passed,
+   so a plain `save()` keeps no Version in tests and the test failed with `DoesNotExistError` on the Frappe build
+   CI uses. Same check (track changes keeps the old and new prompt). Drop once Frappe's test passes as written.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
