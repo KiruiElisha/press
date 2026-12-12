@@ -51,6 +51,11 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    so a plain `save()` keeps no Version in tests and the test failed with `DoesNotExistError` on the Frappe build
    CI uses. Same check (track changes keeps the old and new prompt). Drop once Frappe's test passes as written.
 
+9. `press/mcp/test_frappe_docs.py` — `test_a_route_that_leaves_the_docs_is_refused_without_a_request` expects
+   "The docs route is invalid", the message `clean_route` raises since Frappe reworded it in #8525. The test still
+   asked for the old "Send a docs.frappe.io route", so it failed on upstream master too. Same check (a bad route
+   is refused before any request). Drop once Frappe updates the test.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
