@@ -19,9 +19,13 @@ from frappe.model.rename_doc import get_link_fields
 from frappe.query_builder import Table
 from frappe.utils import create_batch
 
+from press.press.doctype.team_deletion_request.timing import SLOW_COLUMN_SECONDS, record_duration
 from press.utils.deleted_user import DELETED_USER
 
 if TYPE_CHECKING:
+	from contextlib import AbstractContextManager
+
+	from press.press.doctype.team_deletion_request.timing import Timing
 	from press.press.doctype.team_member_deletion_request.team_member_deletion_request import (
 		TeamMemberDeletionRequest,
 	)
@@ -66,20 +70,28 @@ SKIPPED_DOCTYPES = frozenset({"Contact", "Team Member Deletion Request"})
 class UserErasure:
 	def __init__(self, row: TeamMemberDeletionRequest, team: str):
 		self.row = row
-		self.team = team
+		self.team: str | None = team
 		self.user = str(row.team_member)
 		self.erased = set(json.loads(row.erased_columns or "[]"))
 
 	def erase(self):
-		for column in get_columns(self.team):
+		for column in self.get_columns():
 			if column.key not in self.erased:
-				column.erase(self.user)
+				with self.record_duration(column) as timing:
+					timing.rows = column.erase(self.user)
 				self.mark_erased(column.key)
 		self.reassign_singles()
 		self.delete_contacts()
 		self.delete_notification_settings()
 		self.delete_email_group_memberships()
 		self.delete_user()
+
+	def get_columns(self) -> list[Column]:
+		return get_columns(self.team)
+
+	def record_duration(self, column: Column) -> AbstractContextManager[Timing]:
+		# A slow column with few rows is a scan without an index
+		return record_duration(str(self.row.parent), f"erase_users: {column.key}", SLOW_COLUMN_SECONDS)
 
 	def mark_erased(self, key: str):
 		self.erased.add(key)
@@ -137,13 +149,16 @@ class Column:
 	def key(self) -> str:
 		return f"{self.table}.{self.name}"
 
-	def erase(self, user: str):
-		for names in create_batch(self.matching_rows(user), BATCH_SIZE):
+	def erase(self, user: str) -> int:
+		"""Returns the number of rows that matched."""
+		rows = self.matching_rows(user)
+		for names in create_batch(rows, BATCH_SIZE):
 			self.erase_rows(list(names), user)
 			# Short transactions keep the row locks brief
 			frappe.db.commit()  # nosemgrep
 		# A cached copy would otherwise write the old value back on its next save
 		frappe.clear_document_cache(self.table.removeprefix("tab"))
+		return len(rows)
 
 	@frappe.read_only()
 	def matching_rows(self, user: str) -> list[str]:
@@ -193,7 +208,7 @@ def delete_passwords(doctype: str, names: list[str]):
 		frappe.qb.from_(auth).delete().where(auth.doctype == doctype).where(auth.name.isin(names)).run()
 
 
-def get_columns(team: str) -> list[Column]:
+def get_columns(team: str | None) -> list[Column]:
 	"""Deletions first, so that fewer rows are left to reassign."""
 	columns = get_link_columns() + list(EMAIL_COLUMNS) + get_own_document_columns() + get_audit_columns(team)
 	return sorted(columns, key=lambda column: not column.delete)
@@ -255,17 +270,17 @@ def get_dynamic_link_fields() -> list[tuple[str, str, str]]:
 	return [tuple(field) for field in (*fields, *custom)]
 
 
-def get_audit_columns(team: str) -> list[Column]:
+def get_audit_columns(team: str | None) -> list[Column]:
 	indexed = get_indexed_columns()
 	columns = [audit_column(*row, indexed, team) for row in get_audit_column_sizes()]
 	return [column for column in columns if column]
 
 
-def audit_column(table: str, name: str, rows: int, indexed: set, team: str) -> Column | None:
+def audit_column(table: str, name: str, rows: int, indexed: set, team: str | None) -> Column | None:
 	"""Large tables without an index cost a full scan for each user, so they are left out."""
 	if (table, name) in indexed or rows < SMALL_TABLE_ROWS:
 		return Column(table, name)
-	if (table, "team") in indexed:
+	if team and (table, "team") in indexed:
 		return Column(table, name, team=team)
 	return None
 
