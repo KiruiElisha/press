@@ -4,7 +4,7 @@
 
 Press never drops the sites or servers of a team for its owner, and never deletes the team. The
 owner drops or moves them and pays the invoices first. The deletion then disables each team, so
-it is no longer billed, and the placeholder user owns it.
+it is no longer billed, and erases its billing data. The placeholder user owns it.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ import frappe
 from frappe import _
 
 from press.press.doctype.team.team import has_unsettled_invoices
+from press.press.doctype.team_deletion_request.billing_redaction import BillingRedaction
+from press.press.doctype.team_deletion_request.payment_erasure import StripeErasure, erase_razorpay_data
 from press.press.doctype.team_deletion_request.team_deletion_request import describe_active_resources
 from press.utils.user import as_administrator
 
@@ -35,6 +37,9 @@ class OwnedTeams:
 		return all(finalized) and not any(map(has_unpaid_invoices, self.teams))
 
 	def get_draft_invoices(self) -> list[str]:
+		# An empty "in" filter matches the invoices that have no team
+		if not self.teams:
+			return []
 		return frappe.get_all("Invoice", {"team": ("in", self.teams), "docstatus": 0}, pluck="name")
 
 	def disable(self):
@@ -47,6 +52,19 @@ class OwnedTeams:
 		frappe.db.commit()  # nosemgrep
 		# The dashboard refuses new sites in a disabled team. Catch one created before the commit.
 		self.validate_no_active_resources()
+
+	def erase_billing_data(self):
+		"""The cards, the payment provider customers and the billing details. Invoices and charges stay.
+
+		Run after disable, so nothing bills the team again. A failure fails the job, and the account
+		stays until a retry. The retry skips what is already erased.
+		"""
+		for team in self.teams:
+			doc = frappe.get_doc("Team", team)
+			StripeErasure(doc).erase()
+			erase_razorpay_data(doc)
+			BillingRedaction(doc).redact()
+			frappe.db.commit()  # nosemgrep
 
 	def validate_no_active_resources(self):
 		for team in self.teams:

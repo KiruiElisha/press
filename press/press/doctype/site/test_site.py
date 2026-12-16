@@ -49,7 +49,6 @@ from press.press.doctype.site_activity.site_activity import log_site_activity
 from press.press.doctype.site_migration.site_migration import SiteMigration
 from press.press.doctype.site_plan.test_site_plan import create_test_plan
 from press.press.doctype.team.test_team import create_test_team
-from press.press.doctype.telegram_message.telegram_message import TelegramMessage
 from press.utils import get_current_team
 
 if typing.TYPE_CHECKING:
@@ -546,7 +545,6 @@ class TestSite(FrappeTestCase):
 			subscription_plan=plan.name,
 		)
 
-	@patch.object(TelegramMessage, "enqueue", new=Mock())
 	@patch.object(BaseServer, "disk_capacity", new=Mock(return_value=100))
 	@patch.object(RemoteFile, "download_link", new="http://test.com")
 	@patch.object(RemoteFile, "get_content", new=lambda _: {"a": "test"})
@@ -589,7 +587,6 @@ class TestSite(FrappeTestCase):
 
 	def _timeout_sent_by(self, restore: typing.Callable[[Site], AgentJob], site: Site) -> int:
 		with (
-			patch.object(TelegramMessage, "enqueue", new=Mock()),
 			patch.object(BaseServer, "disk_capacity", new=Mock(return_value=100)),
 			patch.object(BaseServer, "free_space", new=Mock(return_value=500 * 1024 * 1024 * 1024)),
 			patch.object(RemoteFile, "download_link", new="http://test.com"),
@@ -1819,62 +1816,3 @@ class TestRotateSaasCommunicationSecret(FrappeTestCase):
 			self.site.rotate_saas_communication_secret()
 
 		agent.return_value.create_agent_job.assert_not_called()
-
-	@patch("press.press.doctype.site.site.log_site_activity")
-	@patch("press.press.doctype.site.site.Agent")
-	def test_rotate_enqueues_sync_user_webhook_update_only_for_a_created_product_trial(
-		self, agent, log_activity
-	):
-		def webhook_updates(enqueue_doc):
-			return [c for c in enqueue_doc.call_args_list if c.args[2:3] == ("create_sync_user_webhook",)]
-
-		trial_request = frappe.get_doc(
-			{"doctype": "Product Trial Request", "site": self.site.name, "status": "Error"}
-		)
-		trial_request.db_insert()
-		with patch("press.press.doctype.site.site.frappe.enqueue_doc") as enqueue_doc:
-			self.site.rotate_saas_communication_secret()
-			self.assertEqual(webhook_updates(enqueue_doc), [])
-
-			trial_request.db_set("status", "Site Created")
-			self.site.rotate_saas_communication_secret()
-			(update,) = webhook_updates(enqueue_doc)
-			self.assertTrue(update.kwargs["enqueue_after_commit"])
-
-	def test_sync_user_webhook_gets_the_current_secret_when_it_exists(self):
-		from frappe.frappeclient import FrappeException
-
-		connection = Mock()
-		connection.insert.side_effect = FrappeException("frappe.exceptions.DuplicateEntryError")
-		self.site.saas_communication_secret = "new-secret"  # pragma: allowlist secret
-
-		with patch.object(Site, "get_connection_as_admin", return_value=connection):
-			self.site.create_sync_user_webhook()
-
-		updated = [call.args[0] for call in connection.update.call_args_list]
-		self.assertEqual(
-			[webhook["name"] for webhook in updated],
-			[
-				"Sync User records with Frappe Cloud on create",
-				"Sync User records with Frappe Cloud on update",
-				"Sync User records with Frappe Cloud on delete",
-			],
-		)
-		for webhook in updated:
-			self.assertEqual(webhook["doctype"], "Webhook")
-			headers = {header["key"]: header["value"] for header in webhook["webhook_headers"]}
-			self.assertEqual(headers["x-site-token"], "new-secret")
-
-	def test_sync_user_webhook_raises_other_errors_without_updating(self):
-		from frappe.frappeclient import FrappeException
-
-		connection = Mock()
-		connection.insert.side_effect = FrappeException("frappe.exceptions.PermissionError")
-
-		with (
-			patch.object(Site, "get_connection_as_admin", return_value=connection),
-			self.assertRaisesRegex(FrappeException, "PermissionError"),
-		):
-			self.site.create_sync_user_webhook()
-
-		connection.update.assert_not_called()

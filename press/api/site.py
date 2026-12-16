@@ -22,8 +22,11 @@ from frappe.utils.password import get_decrypted_password
 from frappe.utils.typing_validations import validate_argument_types
 from frappe.utils.user import is_system_user
 
+from press.access.actions import SiteActions
+from press.access.decorators import check_action
 from press.access.support_access import has_support_access
 from press.guards import role_guard
+from press.mcp.whitelist import mcp_whitelist
 from press.press.doctype.agent_job.agent_job import job_detail
 from press.press.doctype.app.app import get_app_from_policies
 from press.press.doctype.marketplace_app.marketplace_app import (
@@ -2099,9 +2102,18 @@ def is_prepaid_marketplace_app(app):
 	)
 
 
+@mcp_whitelist()
 @frappe.whitelist()
 @protected("Site")
 def current_plan(name):
+	"""Site: its plan, and how much of the plan's limits it uses: database size, file storage and CPU time today.
+
+	Sizes are in MiB, as the plan's limits. usage_in_percent gives each as a share of its limit. Use it for
+	questions about storage, a full database, or a site near its plan's limits.
+
+	Args:
+		name: The site's name, such as "example.frappe.cloud".
+	"""
 	from press.api.analytics import get_current_cpu_usage
 
 	site = frappe.get_doc("Site", name)
@@ -2131,7 +2143,10 @@ def current_plan(name):
 	hours_left_today = flt(time_diff_in_hours(today_end, now), 2)
 
 	return {
-		"current_plan": plan,
+		# The fields the dashboard shows; the rest, such as the groups a plan is kept for, stay out
+		"current_plan": {field: plan.get(field) for field in ("name", *plan.dashboard_fields)}
+		if plan
+		else None,
 		"total_cpu_usage_hours": total_cpu_usage_hours,
 		"hours_until_reset": hours_left_today,
 		"max_database_usage": plan.max_database_usage if plan else None,
@@ -2379,13 +2394,15 @@ def uninstall_app(name, app):
 
 @frappe.whitelist()
 @protected("Site")
-def logs(name):
+def logs(name: str):
+	check_action("Site", name, SiteActions.DevTools)
 	return frappe.get_doc("Site", name).server_logs
 
 
 @frappe.whitelist()
 @protected("Site")
-def log(name, log):
+def log(name: str, log: str):
+	check_action("Site", name, SiteActions.DevTools)
 	return frappe.get_doc("Site", name).get_server_log(log)
 
 
