@@ -386,6 +386,7 @@ scheduler_events = {
 			"press.utils.jobs.cancel_zombie_rq_jobs",
 			"press.saas.doctype.product_trial.product_trial.replenish_standby_sites",
 			"press.workflow_engine.doctype.press_workflow.press_workflow.retry_workflow_callbacks",
+			"press.api.regional_payments.mpesa.confirmation.confirm_authorized_callbacks",
 		],
 		"* * * * *": [
 			"press.press.doctype.virtual_disk_snapshot.virtual_disk_snapshot.sync_physical_backup_snapshots",
@@ -398,6 +399,7 @@ scheduler_events = {
 			"press.press.doctype.monitor_server.monitor_server.check_monitoring_servers_rate_limit_key",
 			"press.press.doctype.auto_scale_record.auto_scale_record.run_scheduled_scale_records",
 			"press.press.doctype.troubleshoot_conversation.troubleshoot_conversation.fetch_for_left_waits",
+			"press.press.doctype.troubleshoot_conversation.troubleshoot_conversation.continue_ignored_access_requests",
 		],
 		"*/10 * * * *": [
 			"press.press.doctype.site.saas_pool.create",
@@ -535,6 +537,10 @@ export_python_type_annotations = True
 default_log_clearing_doctypes = {
 	"Alertmanager Webhook Log": 60,
 	"Request Abuse Daily": 90,
+	# Payment logs hold personal data of the payer. A year covers refunds, disputes and reconciliation.
+	"Mpesa Request Log": 365,
+	"Razorpay Webhook Log": 365,
+	"Stripe Webhook Log": 365,
 }
 
 
