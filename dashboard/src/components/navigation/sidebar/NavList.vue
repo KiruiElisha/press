@@ -95,6 +95,15 @@ const list = computed(() => {
 		},
 
 		{
+			name: 'NERGAA Servers',
+			icon: LucideCloud,
+			route: '/nergaa-servers',
+			isActive: ['NERGAA Servers', 'New NERGAA Server'].includes(routeName),
+			condition: onboardingComplete,
+			disabled: enforce2FA,
+		},
+
+		{
 			name: 'Troubleshoot',
 			icon: LucideSparkles,
 			route: '/troubleshoot',
