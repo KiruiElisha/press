@@ -120,6 +120,7 @@ class TestGitHubAuthorization(FrappeTestCase):
 
 		from press.api.github import GITHUB_REFRESH_TOKEN_FIELD, options
 
+		frappe.db.set_value("Team", self.team.name, "github_installations_enabled", 0)  # team-token path
 		frappe.db.set_value("Team", self.team.name, "github_access_token", "expired-token")
 		set_encrypted_password("Team", self.team.name, "refresh-1", GITHUB_REFRESH_TOKEN_FIELD)
 
@@ -153,6 +154,7 @@ class TestGitHubAuthorization(FrappeTestCase):
 	def test_a_token_that_cannot_be_renewed_still_asks_to_reauthorize(self):
 		from press.api.github import options
 
+		frappe.db.set_value("Team", self.team.name, "github_installations_enabled", 0)  # team-token path
 		frappe.db.set_value("Team", self.team.name, "github_access_token", "expired-token")
 		bad = Mock(ok=False, status_code=401)
 		bad.json.return_value = {"message": "Bad credentials"}
@@ -170,6 +172,7 @@ class TestGitHubAuthorization(FrappeTestCase):
 
 		from press.api.github import GITHUB_REFRESH_TOKEN_FIELD
 
+		frappe.db.set_value("Team", self.team.name, "github_installations_enabled", 0)  # team-token path
 		with (
 			patch("press.www.github.authorize.requests.post") as post,
 			patch(
