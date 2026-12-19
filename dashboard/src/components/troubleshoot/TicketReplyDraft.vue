@@ -11,7 +11,7 @@
 
 		<div v-if="sent" class="flex items-center justify-between gap-3">
 			<p class="text-p-sm text-ink-gray-6">
-				Added to the ticket's thread for Frappe Cloud support.
+				Added to the ticket's thread for NERGAA Cloud support.
 			</p>
 			<Button :link="sent">
 				<template #suffix><LucideExternalLink class="size-3.5" /></template>

@@ -103,3 +103,78 @@ export function statusTheme(status) {
 		return "blue";
 	return "gray";
 }
+
+// The ways to pay, in order: saved cards (one click), a new card (saved for next time), M-PESA, card once
+// through IntaSend, PayPal. `o` is call("options"), `cards` is call("saved_cards").
+export function payMethods(o, cards = []) {
+	if (!o) return [];
+	const g = o.gateways || [];
+	const list = [];
+	if (g.includes("PayPal")) {
+		for (const c of cards)
+			list.push({
+				key: `saved:${c.name}`,
+				gateway: "PayPal",
+				card: c.name,
+				label: c.label,
+				note:
+					[
+						c.expiry && `Expires ${c.expiry}`,
+						c.automatic && "pays automatically",
+					]
+						.filter(Boolean)
+						.join(" · ") || "Saved card",
+			});
+		if (o.paypal_client_id)
+			list.push({
+				key: "newcard",
+				gateway: "PayPal",
+				newCard: true,
+				label: "New card",
+				note: "Saved for one-click payments",
+			});
+	}
+	if (g.includes("M-PESA"))
+		list.push({
+			key: "mpesa",
+			gateway: "M-PESA",
+			label: "M-PESA",
+			note: "A prompt on your phone",
+			phone: true,
+		});
+	else if (o.intasend_mpesa)
+		list.push({
+			key: "mpesa",
+			gateway: "IntaSend",
+			method: "mpesa",
+			label: "M-PESA",
+			note: "A prompt on your phone",
+			phone: true,
+		});
+	if (g.includes("IntaSend"))
+		list.push({
+			key: "card",
+			gateway: "IntaSend",
+			label: "Card, once",
+			note: "Visa or Mastercard, not saved",
+		});
+	if (g.includes("PayPal"))
+		list.push({
+			key: "paypal",
+			gateway: "PayPal",
+			label: "PayPal",
+			note: "PayPal account",
+		});
+	return list;
+}
+
+// The top-up options and the team's saved cards, in one go.
+export function loadPayOptions() {
+	return call("options").then((o) =>
+		(o.gateways || []).includes("PayPal")
+			? call("saved_cards")
+					.then((cards) => ({ o, cards }))
+					.catch(() => ({ o, cards: [] }))
+			: { o, cards: [] },
+	);
+}

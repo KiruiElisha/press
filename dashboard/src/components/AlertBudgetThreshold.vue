@@ -17,7 +17,7 @@ export default {
 	},
 	computed: {
 		budgetAlertMessage() {
-			return `Budget Alert: Your Frappe Cloud cost has exceeded the monthly budget alert threshold by <strong>${this.currency}${this.amount}</strong>`;
+			return `Budget Alert: Your NERGAA Cloud cost has exceeded the monthly budget alert threshold by <strong>${this.currency}${this.amount}</strong>`;
 		},
 	},
 };

@@ -10,7 +10,7 @@
 
 		<div v-if="filed" class="flex items-center justify-between gap-3">
 			<p class="text-p-sm text-ink-gray-6">
-				Filed with Frappe Cloud support. Replies come by email.
+				Filed with NERGAA Cloud support. Replies come by email.
 			</p>
 			<Button :link="filed">
 				<template #suffix><LucideExternalLink class="size-3.5" /></template>
