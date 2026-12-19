@@ -44,7 +44,19 @@
 			</div>
 			<p v-if="message" class="text-base text-ink-gray-7">{{ message }}</p>
 			<ErrorMessage :message="error" />
+			<PayPalButtons
+				v-if="picked?.buttons && !paypalOff && validAmount && !waiting"
+				:key="`pp-${amount}`"
+				:client-id="o.paypal_client_id"
+				currency="USD"
+				:create-order="paypalOrder"
+				:on-approve="paypalApproved"
+				:on-cancel="paypalCancelled"
+				@error="paypalError"
+				@unavailable="paypalOff = true"
+			/>
 			<Button
+				v-else
 				class="w-full"
 				variant="solid"
 				:label="buttonLabel"
@@ -52,6 +64,7 @@
 				:disabled="!picked || !validAmount || (picked.phone && !phone)"
 				@click="pay"
 			/>
+			<RateCredit v-if="charge && /KES/.test(charge)" />
 		</template>
 	</div>
 </template>
@@ -62,6 +75,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { call, errorText, loadPayOptions, payMethods } from "./api";
 import NewCardFields from "./NewCardFields.vue";
 import PayMethodList from "./PayMethodList.vue";
+import PayPalButtons from "./PayPalButtons.vue";
+import RateCredit from "./RateCredit.vue";
 
 // NERGAA Cloud's own top-up in place of Stripe and Razorpay: a saved card in one click, a new card
 // (saved for next time), M-PESA, a card once through IntaSend, or PayPal.
@@ -144,6 +159,51 @@ function choose(key) {
 function cardOff(why) {
 	newCardOff.value = true;
 	how.value = methods.value[0]?.key || null;
+	error.value = why;
+}
+
+// PayPal's own buttons: the order is made when the customer presses one, paid in PayPal's window,
+// then the server captures it and credits the account. Nothing the browser says is trusted beyond "please check".
+let paypalTopup = null;
+const paypalOff = ref(false); // its script didn't load: pay on PayPal's page instead
+
+async function paypalOrder() {
+	error.value = "";
+	message.value = "";
+	try {
+		const r = await call("start", {
+			gateway: "PayPal",
+			amount: Number(amount.value),
+		});
+		paypalTopup = r.name;
+		return r.order_id;
+	} catch (e) {
+		error.value = errorText(e);
+		throw e;
+	}
+}
+
+async function paypalApproved() {
+	if (!paypalTopup) return;
+	waiting.value = true;
+	try {
+		const s = await call("confirm", { name: paypalTopup });
+		waiting.value = false;
+		finish(s);
+	} catch (e) {
+		waiting.value = false;
+		watchTopup(paypalTopup);
+	}
+}
+
+async function paypalCancelled() {
+	const name = paypalTopup;
+	paypalTopup = null;
+	if (name) await call("cancel", { name }).catch(() => {});
+	message.value = "PayPal was closed before paying. Nothing was charged.";
+}
+
+function paypalError(why) {
 	error.value = why;
 }
 
