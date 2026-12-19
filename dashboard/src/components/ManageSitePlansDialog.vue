@@ -136,13 +136,12 @@
 					@success="paymentModeAdded"
 					:showAddressForm="false"
 				/>
-				<PrepaidCreditsForm
+				<!-- NERGAA Cloud: its own top-up (M-PESA, card, PayPal) in place of Stripe and Razorpay -->
+				<TopUpForm
 					v-else
 					:minimumAmount="
 						$team.doc?.currency === 'INR' ? plan.price_inr : plan.price_usd
 					"
-					:type="'Purchase Plan'"
-					:docName="plan.name"
 					@success="paymentModeAdded"
 				/>
 			</div>
@@ -166,7 +165,7 @@ import { getPlans, getPlan } from '../data/plans';
 import { date } from '../utils/format';
 import CardForm from './billing/CardForm.vue';
 import BillingDetails from './billing/BillingDetails.vue';
-import PrepaidCreditsForm from './billing/PrepaidCreditsForm.vue';
+import TopUpForm from '../pages/nergaa/TopUpForm.vue';
 import AlertBanner from './AlertBanner.vue';
 
 // Plans priced at or above this (USD/mo) are locked from downgrading for 30 days.
@@ -179,7 +178,7 @@ export default {
 		Progress,
 		SitePlansCards,
 		BillingDetails,
-		PrepaidCreditsForm,
+		TopUpForm,
 		AlertBanner,
 	},
 	props: {

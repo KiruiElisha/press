@@ -3,6 +3,7 @@
 		v-if="team.doc"
 		class="flex flex-1 flex-col gap-8 overflow-y-auto px-5 pt-6 md:px-10 lg:px-60"
 	>
+		<TopUpReturn @paid="team.reload && team.reload()" />
 		<BillingSummary />
 		<PaymentDetails />
 		<CloseAccountCard />
@@ -14,6 +15,7 @@
 
 <script setup>
 import BillingSummary from '../components/billing/BillingSummary.vue';
+import TopUpReturn from './nergaa/TopUpReturn.vue';
 import PaymentDetails from '../components/billing/PaymentDetails.vue';
 import CloseAccountCard from '../components/billing/CloseAccountCard.vue';
 import { Spinner, createResource } from 'frappe-ui';
