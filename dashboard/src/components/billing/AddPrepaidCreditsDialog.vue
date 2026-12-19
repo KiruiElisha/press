@@ -10,10 +10,9 @@
 					Add credits to your account before changing the payment mode.
 				</span>
 			</div>
-			<PrepaidCreditsForm
+			<!-- NERGAA Cloud: its own top-up (M-PESA, card, PayPal) in place of Stripe and Razorpay -->
+			<TopUpForm
 				:minimumAmount="minimumAmount"
-				:type="type"
-				:docName="docName"
 				@success="
 					() => {
 						show = false;
@@ -25,7 +24,7 @@
 	</Dialog>
 </template>
 <script setup>
-import PrepaidCreditsForm from './PrepaidCreditsForm.vue';
+import TopUpForm from '../../pages/nergaa/TopUpForm.vue';
 import { Dialog, FeatherIcon } from 'frappe-ui';
 
 const props = defineProps({
