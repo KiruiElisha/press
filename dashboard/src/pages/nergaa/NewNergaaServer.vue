@@ -314,9 +314,20 @@
 									</div>
 									<div class="ml-3 shrink-0 text-right">
 										<span class="text-base font-medium text-ink-gray-9"
-											>${{ money(s.price_usd) }}</span
+											>{{ kind === "own" && s.provider_usd ? "about " : "" }}${{
+												money(
+													s.price_usd +
+														(kind === "own" ? s.provider_usd || 0 : 0),
+												)
+											}}</span
 										>
 										<span class="text-sm text-ink-gray-5">/mo</span>
+										<div
+											v-if="kind === 'own' && !s.provider_usd"
+											class="text-sm text-ink-gray-5"
+										>
+											management only
+										</div>
 									</div>
 								</button>
 								<Button
@@ -383,33 +394,56 @@
 						:value="`${picked.vcpu} vCPU · ${picked.ram_gb} GB memory · ${picked.disk_gb} GB disk`"
 					/>
 					<div class="space-y-1 border-t border-outline-gray-2 pt-4">
+						<div class="flex justify-between text-base text-ink-gray-7">
+							<span>{{
+								kind === "own" ? `Server, billed by ${providerName}` : "Server"
+							}}</span>
+							<span v-if="kind !== 'own'"
+								>${{ money(picked.hosting_usd) }}</span
+							>
+							<span v-else-if="picked.provider_usd"
+								>about ${{ money(picked.provider_usd) }}</span
+							>
+							<span v-else>see {{ providerName }}</span>
+						</div>
 						<div
-							v-if="picked.hosting_usd"
-							class="flex justify-between text-base text-ink-gray-7"
+							v-if="kind === 'own' && picked.provider_price"
+							class="text-right text-sm text-ink-gray-5"
 						>
-							<span>Server</span><span>${{ money(picked.hosting_usd) }}</span>
+							{{ providerPriceText }} a month at {{ providerName }}'s rates
 						</div>
 						<div class="flex justify-between text-base text-ink-gray-7">
-							<span>Management</span
+							<span>{{
+								kind === "own"
+									? "Management, billed by NERGAA Cloud"
+									: "Management"
+							}}</span
 							><span>${{ money(picked.management_usd) }}</span>
 						</div>
 						<div
 							class="flex justify-between pt-1 text-base font-semibold text-ink-gray-9"
 						>
 							<span>Total per month</span
-							><span>${{ money(picked.price_usd) }}</span>
+							><span
+								>{{ kind === "own" ? "about " : "" }}${{
+									money(totalUsd)
+								}}</span
+							>
 						</div>
 						<div
-							v-if="kesText(picked.price_usd)"
+							v-if="kesText(totalUsd)"
 							class="text-right text-sm text-ink-gray-5"
 						>
-							{{ kesText(picked.price_usd) }}
+							{{ kesText(totalUsd) }}
 						</div>
 					</div>
 					<p class="text-sm leading-snug text-ink-gray-5">
 						<template v-if="kind === 'own'">
-							Your provider bills you for the server; Nergaa Cloud bills its
-							management.
+							{{ providerName }} bills you for the server directly, and NERGAA
+							Cloud bills ${{ money(picked.management_usd) }} for managing it.
+						</template>
+						<template v-else>
+							One bill from NERGAA Cloud covers the server and its management.
 						</template>
 						{{ billingNote }}
 					</p>
@@ -549,6 +583,26 @@ const roleTitle = computed(
 const accountLabel = computed(
 	() => accounts.value.find((a) => a.id === account.value)?.label,
 );
+const providerName = computed(
+	() =>
+		accounts.value.find((a) => a.id === account.value)?.provider ||
+		"your provider",
+);
+// on your own cloud account the provider bills the server; NERGAA Cloud bills the management
+const totalUsd = computed(() =>
+	picked.value
+		? picked.value.price_usd +
+			(kind.value === "own" ? picked.value.provider_usd || 0 : 0)
+		: 0,
+);
+const providerPriceText = computed(() => {
+	const p = picked.value;
+	if (!p?.provider_price) return "";
+	const n = Number(p.provider_price).toLocaleString(undefined, {
+		maximumFractionDigits: 2,
+	});
+	return `${p.provider_currency} ${n}`;
+});
 const regionLabel = computed(
 	() => regions.value.find((r) => r.id === region.value)?.label,
 );
