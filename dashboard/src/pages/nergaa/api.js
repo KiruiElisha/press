@@ -105,7 +105,7 @@ export function statusTheme(status) {
 }
 
 // The ways to pay, in order: saved cards (one click), a new card (saved for next time), M-PESA, card once
-// through IntaSend, PayPal. `o` is call("options"), `cards` is call("saved_cards").
+// through IntaSend, PayPal (its own buttons, in the page), Paystack (its checkout page). `o` is call("options"), `cards` is call("saved_cards").
 export function payMethods(o, cards = []) {
 	if (!o) return [];
 	const g = o.gateways || [];
@@ -163,7 +163,15 @@ export function payMethods(o, cards = []) {
 			key: "paypal",
 			gateway: "PayPal",
 			label: "PayPal",
-			note: "PayPal account",
+			note: "Pay in PayPal's window",
+			buttons: !!o.paypal_client_id,
+		});
+	if (g.includes("Paystack"))
+		list.push({
+			key: "paystack",
+			gateway: "Paystack",
+			label: "Paystack",
+			note: "Card, M-PESA or bank",
 		});
 	return list;
 }
@@ -178,3 +186,10 @@ export function loadPayOptions() {
 			: { o, cards: [] },
 	);
 }
+
+// Shilling amounts use ExchangeRate-API's open rates (Billing Settings → Update exchange rates daily), whose
+// free terms ask for this credit wherever the rates show.
+export const RATE_CREDIT = {
+	text: "Rates by Exchange Rate API",
+	url: "https://www.exchangerate-api.com",
+};

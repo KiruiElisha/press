@@ -436,6 +436,9 @@
 						>
 							{{ kesText(totalUsd) }}
 						</div>
+						<div v-if="kesText(totalUsd)" class="flex justify-end">
+							<RateCredit />
+						</div>
 					</div>
 					<p class="text-sm leading-snug text-ink-gray-5">
 						<template v-if="kind === 'own'">
@@ -487,6 +490,7 @@ import LucidePlug from "~icons/lucide/plug";
 import LucideServer from "~icons/lucide/server";
 import AddCloudAccountDialog from "./AddCloudAccountDialog.vue";
 import PayBillDialog from "./PayBillDialog.vue";
+import RateCredit from "./RateCredit.vue";
 import { cached, call, errorText, kesText, loadPage, money, page } from "./api";
 
 const Row = (props) =>
