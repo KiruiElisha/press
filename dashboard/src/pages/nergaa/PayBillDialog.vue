@@ -17,21 +17,17 @@
 					Loading…
 				</div>
 				<template v-else-if="methods.length">
-					<div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-						<button
-							v-for="m in methods"
-							:key="m.key"
-							@click="how = m.key"
-							:class="[
-								how === m.key
-									? 'border-outline-gray-5 ring-1 ring-outline-gray-5'
-									: 'border-outline-gray-2 hover:bg-surface-gray-1',
-								'rounded-md border bg-surface-white px-3 py-2 text-left text-base font-medium text-ink-gray-9',
-							]"
-						>
-							{{ m.label }}
-						</button>
-					</div>
+					<PayMethodList
+						:methods="methods"
+						:model-value="how"
+						@update:model-value="choose"
+					/>
+					<NewCardFields
+						v-if="picked?.newCard"
+						ref="newCard"
+						:client-id="o.paypal_client_id"
+						@unavailable="cardOff"
+					/>
 					<FormControl
 						v-if="picked?.phone"
 						label="M-PESA phone number"
@@ -41,7 +37,7 @@
 					/>
 				</template>
 				<p v-else class="text-base text-ink-gray-7">
-					No way to pay is set up yet. Ask Nergaa Cloud's support.
+					No way to pay is set up yet. Ask NERGAA Cloud's support.
 				</p>
 				<p v-if="message" class="text-base text-ink-gray-7">{{ message }}</p>
 				<ErrorMessage :message="error" />
@@ -51,7 +47,7 @@
 			<Button
 				class="w-full"
 				variant="solid"
-				:label="waiting ? 'Waiting for the payment…' : 'Pay now'"
+				:label="buttonLabel"
 				:loading="paying || waiting"
 				:disabled="!picked || (picked.phone && !phone)"
 				@click="pay"
@@ -63,13 +59,24 @@
 <script setup>
 import { Button, Dialog, ErrorMessage, FormControl } from "frappe-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { call, errorText, kesText, money } from "./api";
+import {
+	call,
+	errorText,
+	kesText,
+	loadPayOptions,
+	money,
+	payMethods,
+} from "./api";
+import NewCardFields from "./NewCardFields.vue";
+import PayMethodList from "./PayMethodList.vue";
 
 const props = defineProps({ order: { type: Object, required: true } });
 const emit = defineEmits(["close", "paid"]);
 
 const open = ref(true);
-const methods = ref([]);
+const o = ref(null);
+const cards = ref([]);
+const newCardOff = ref(false);
 const loadingMethods = ref(true);
 const how = ref(null);
 const phone = ref("");
@@ -77,36 +84,28 @@ const paying = ref(false);
 const waiting = ref(false);
 const message = ref("");
 const error = ref("");
+const newCard = ref(null);
 let stopped = false;
 
+const methods = computed(() =>
+	payMethods(o.value, cards.value).filter(
+		(m) => !(m.newCard && newCardOff.value),
+	),
+);
 const picked = computed(() => methods.value.find((m) => m.key === how.value));
+const buttonLabel = computed(() => {
+	if (waiting.value) return "Waiting for the payment…";
+	if (picked.value?.card) return `Pay with ${picked.value.label}`;
+	if (picked.value?.newCard) return "Save card and pay";
+	return "Pay now";
+});
 
 onMounted(() => {
-	call("options")
-		.then((o) => {
-			const g = o.gateways || [];
-			const list = [];
-			if (g.includes("M-PESA"))
-				list.push({
-					key: "mpesa",
-					gateway: "M-PESA",
-					label: "M-PESA",
-					phone: true,
-				});
-			else if (o.intasend_mpesa)
-				list.push({
-					key: "mpesa",
-					gateway: "IntaSend",
-					method: "mpesa",
-					label: "M-PESA",
-					phone: true,
-				});
-			if (g.includes("IntaSend"))
-				list.push({ key: "card", gateway: "IntaSend", label: "Card" });
-			if (g.includes("PayPal"))
-				list.push({ key: "paypal", gateway: "PayPal", label: "PayPal" });
-			methods.value = list;
-			how.value = list[0]?.key || null;
+	loadPayOptions()
+		.then((r) => {
+			o.value = r.o;
+			cards.value = r.cards;
+			how.value = methods.value[0]?.key || null; // a saved card first: one click
 		})
 		.catch((e) => (error.value = errorText(e)))
 		.finally(() => (loadingMethods.value = false));
@@ -116,29 +115,67 @@ watch(open, (v) => {
 	if (!v) setTimeout(() => emit("close"), 200);
 });
 
-function pay() {
+function choose(key) {
+	how.value = key;
+	error.value = "";
+	message.value = "";
+}
+
+function cardOff(why) {
+	newCardOff.value = true;
+	how.value = methods.value[0]?.key || null;
+	error.value = why;
+}
+
+async function pay() {
 	const m = picked.value;
-	if (!m) return;
+	if (!m || paying.value || waiting.value) return;
 	paying.value = true;
 	error.value = "";
-	call("pay_bill", {
-		bill: props.order.bill,
-		gateway: m.gateway,
-		method: m.method || null,
-		phone: m.phone ? phone.value : null,
-	})
-		.then((r) => {
-			const to = r.redirect_url || r.checkout_url || r.frame_url;
-			if (to) {
-				location.href = to;
-				return;
+	message.value = "";
+	try {
+		if (m.card || m.newCard) {
+			let card = m.card;
+			if (m.newCard) {
+				card = (await newCard.value.submit()).name;
+				cards.value = await call("saved_cards").catch(() => cards.value);
+				how.value = `saved:${card}`;
 			}
-			message.value =
-				r.message || "Check your phone and enter your M-PESA PIN.";
-			watchTopup(r.name);
-		})
-		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (paying.value = false));
+			done(await call("card_pay", { card, bill: props.order.bill }));
+			return;
+		}
+		const r = await call("pay_bill", {
+			bill: props.order.bill,
+			gateway: m.gateway,
+			method: m.method || null,
+			phone: m.phone ? phone.value : null,
+		});
+		const to = r.redirect_url || r.checkout_url || r.frame_url;
+		if (to) {
+			location.href = to;
+			return;
+		}
+		message.value = r.message || "Check your phone and enter your M-PESA PIN.";
+		watchTopup(r.name);
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		paying.value = false;
+	}
+}
+
+function done(s) {
+	if (s.status === "Completed") {
+		open.value = false;
+		emit("paid");
+		return;
+	}
+	if (["Failed", "Cancelled"].includes(s.status)) {
+		error.value =
+			s.error || "The card was refused. Please try another way to pay.";
+		return;
+	}
+	watchTopup(s.name);
 }
 
 function watchTopup(topup) {
