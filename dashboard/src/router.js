@@ -524,6 +524,19 @@ let router = createRouter({
 			meta: { title: 'Reply to Review' },
 		},
 		{
+			// NERGAA Cloud's own servers: rented NERGAA servers, ones in a customer's cloud account, and connected ones
+			path: '/nergaa-servers',
+			name: 'NERGAA Servers',
+			component: () => import('./pages/nergaa/NergaaServers.vue'),
+			meta: { title: 'NERGAA Servers' },
+		},
+		{
+			path: '/nergaa-servers/new',
+			name: 'New NERGAA Server',
+			component: () => import('./pages/nergaa/NewNergaaServer.vue'),
+			meta: { title: 'New NERGAA Server' },
+		},
+		{
 			// The conversation's id, once it has one, so a chat can be reloaded, bookmarked and shared with support
 			path: '/troubleshoot/:conversation?',
 			name: 'Troubleshoot',

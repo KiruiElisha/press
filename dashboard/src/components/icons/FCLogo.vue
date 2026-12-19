@@ -1,18 +1,61 @@
 <template>
+	<!-- NERGAA Cloud's mark (the cloud and its nodes); the same drawing as nergaa_cloud's nergaa-cloud-icon.svg -->
 	<svg
+		viewBox="101 84 330 330"
 		width="118"
 		height="118"
-		viewBox="0 0 44 44"
 		fill="none"
 		xmlns="http://www.w3.org/2000/svg"
+		role="img"
+		aria-label="NERGAA Cloud"
 	>
-		<path
-			d="M31.4286 0H12.5714C5.62842 0 0 5.62842 0 12.5714V31.4286C0 38.3716 5.62842 44 12.5714 44H31.4286C38.3716 44 44 38.3716 44 31.4286V12.5714C44 5.62842 38.3716 0 31.4286 0Z"
-			fill="#00BAF4"
-		/>
-		<path
-			d="M34.4303 22.3929C33.9432 20.0514 32.4345 18.0871 30.3603 16.9714C28.8045 16.1386 27.0445 15.84 25.3317 16.1072C24.8288 14.85 23.9488 13.8286 22.6759 13.0429C21.0259 12.0214 18.9989 11.7386 17.2389 12.2886C14.8346 13.0429 13.0903 15.0542 12.6817 17.5214C12.556 18.3385 11.7075 19.0615 10.8746 19.0615H9.41309V22.2043H10.8746C13.2475 22.2043 15.4002 20.3657 15.7931 18.0243C16.0739 16.3595 17.5647 15.0861 19.2502 15.1485C19.1874 15.1485 19.3131 15.1642 19.2502 15.1485C21.4502 15.2742 22.9745 17.27 23.4617 19.2657C25.2097 18.9762 27.2805 18.8697 28.8988 19.7214C30.1717 20.4129 31.0517 21.5914 31.3503 23.0528C31.6803 24.64 31.1146 26.4 29.9046 27.5157C28.9303 28.4115 27.7988 28.8357 26.4002 28.8042H15.0703C13.7031 28.8042 12.5874 27.6886 12.5874 26.3214H9.44455C9.44455 29.4172 11.9746 31.9471 15.0703 31.9471C18.9203 31.9471 22.7703 31.9471 26.6202 31.9471C28.6631 31.9471 30.5331 31.2085 32.0417 29.81C34.0846 27.9243 34.996 25.08 34.4303 22.3929Z"
-			fill="white"
-		/>
+		<defs>
+			<linearGradient
+				:id="gid"
+				gradientUnits="userSpaceOnUse"
+				x1="10"
+				y1="20"
+				x2="110"
+				y2="100"
+			>
+				<stop offset="0" stop-color="#6366F1" />
+				<stop offset="1" stop-color="#06B6D4" />
+			</linearGradient>
+		</defs>
+		<g transform="translate(76 76) scale(3)">
+			<g transform="translate(60 60) scale(1.12) translate(-58 -56)">
+				<g opacity="0.35" transform="translate(4 -10)" :fill="`url(#${gid})`">
+					<circle cx="44" cy="66" r="18" />
+					<circle cx="66" cy="54" r="24" />
+					<circle cx="88" cy="68" r="16" />
+					<rect x="44" y="60" width="44" height="24" />
+				</g>
+				<g transform="translate(-12 4)" :fill="`url(#${gid})`">
+					<circle cx="44" cy="66" r="18" />
+					<circle cx="66" cy="54" r="24" />
+					<circle cx="88" cy="68" r="16" />
+					<rect x="44" y="60" width="44" height="24" />
+				</g>
+				<g stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round">
+					<line x1="53" y1="70" x2="35" y2="78" />
+					<line x1="53" y1="70" x2="71" y2="78" />
+					<line x1="53" y1="70" x2="53" y2="52" />
+				</g>
+				<g fill="#FFFFFF">
+					<circle cx="35" cy="78" r="5" />
+					<circle cx="71" cy="78" r="5" />
+					<circle cx="53" cy="52" r="5" />
+					<circle cx="53" cy="70" r="7" />
+				</g>
+			</g>
+		</g>
 	</svg>
 </template>
+
+<script setup>
+import { useId } from 'vue'
+
+// one gradient per copy: the sidebar draws two (one hidden on wide screens), and a gradient inside a
+// hidden copy draws nothing
+const gid = `nergaa-cloud-mark-${useId()}`
+</script>
