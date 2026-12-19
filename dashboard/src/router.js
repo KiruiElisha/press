@@ -537,6 +537,12 @@ let router = createRouter({
 			meta: { title: 'New NERGAA Server' },
 		},
 		{
+			path: '/nergaa-servers/:name',
+			name: 'NERGAA Server',
+			component: () => import('./pages/nergaa/NergaaServer.vue'),
+			props: true,
+		},
+		{
 			// The conversation's id, once it has one, so a chat can be reloaded, bookmarked and shared with support
 			path: '/troubleshoot/:conversation?',
 			name: 'Troubleshoot',

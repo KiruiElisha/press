@@ -1,11 +1,15 @@
 <template>
-	<Dialog :options="{ title: 'Add a cloud account', size: 'lg' }" v-model="open">
+	<Dialog
+		:options="{ title: 'Add a cloud account', size: 'lg' }"
+		v-model="open"
+	>
 		<template #body-content>
 			<div class="space-y-4">
 				<p class="text-base text-ink-gray-7">
-					Make servers in your own account from here; your provider bills you for
-					them. The key is checked, kept encrypted and never shown again. Nergaa
-					Cloud only creates, powers and deletes the servers you order here.
+					Make servers in your own account from here; your provider bills you
+					for them. The key is checked, kept encrypted and never shown again.
+					Nergaa Cloud only creates, powers and deletes the servers you order
+					here.
 				</p>
 				<div>
 					<div class="mb-1.5 text-xs text-ink-gray-5">Provider</div>
@@ -72,49 +76,56 @@
 </template>
 
 <script setup>
-import { Button, Dialog, ErrorMessage, FormControl } from 'frappe-ui'
-import { computed, reactive, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
-import { HELP, call, errorText, forgetCache, page } from './api'
+import { Button, Dialog, ErrorMessage, FormControl } from "frappe-ui";
+import { computed, reactive, ref, watch } from "vue";
+import { toast } from "vue-sonner";
+import { HELP, call, errorText, forgetCache, page } from "./api";
 
-const emit = defineEmits(['close', 'added'])
-const open = ref(true)
+const emit = defineEmits(["close", "added"]);
+const open = ref(true);
 const providers = computed(
-	() => page.options?.providers || ['Hetzner', 'Servercore', 'DigitalOcean', 'Vultr', 'Linode'],
-)
-const provider = ref(providers.value[0])
+	() =>
+		page.options?.providers || [
+			"Hetzner",
+			"Servercore",
+			"DigitalOcean",
+			"Vultr",
+			"Linode",
+		],
+);
+const provider = ref(providers.value[0]);
 const form = reactive({
-	label: '',
-	token: '',
-	username: '',
-	password: '',
-	account_id: '',
-	project: '',
-})
-const saving = ref(false)
-const error = ref('')
+	label: "",
+	token: "",
+	username: "",
+	password: "",
+	account_id: "",
+	project: "",
+});
+const saving = ref(false);
+const error = ref("");
 
 const ready = computed(() =>
-	provider.value === 'Servercore'
+	provider.value === "Servercore"
 		? form.username && form.password && form.account_id && form.project
 		: form.token,
-)
+);
 
 watch(open, (v) => {
-	if (!v) setTimeout(() => emit('close'), 200)
-})
+	if (!v) setTimeout(() => emit("close"), 200);
+});
 
 function save() {
-	saving.value = true
-	error.value = ''
-	call('cloud_account_add', { provider: provider.value, ...form })
+	saving.value = true;
+	error.value = "";
+	call("cloud_account_add", { provider: provider.value, ...form })
 		.then((r) => {
-			forgetCache()
-			toast.success(`${r.label} is connected.`)
-			emit('added', r)
-			open.value = false
+			forgetCache();
+			toast.success(`${r.label} is connected.`);
+			emit("added", r);
+			open.value = false;
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (saving.value = false))
+		.finally(() => (saving.value = false));
 }
 </script>
