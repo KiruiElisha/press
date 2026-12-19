@@ -120,7 +120,7 @@
 						<span>
 							You're reading
 							<span class="font-medium">{{ conversation.owner }}</span>'s chat
-							as Frappe Cloud staff. It's read-only, and this view is logged.
+							as NERGAA Cloud staff. It's read-only, and this view is logged.
 						</span>
 					</div>
 					<div v-else class="mx-auto flex w-full max-w-2xl flex-col gap-3">

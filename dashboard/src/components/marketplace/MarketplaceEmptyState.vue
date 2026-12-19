@@ -11,7 +11,7 @@
 			Publish your app on the Marketplace
 		</h3>
 		<p class="mt-2 text-base leading-relaxed text-ink-gray-6">
-			Built a Frappe app? List it on the Frappe Cloud Marketplace so other
+			Built a Frappe app? List it on the NERGAA Cloud Marketplace so other
 			users can find and install it. You can offer it for free or as a paid
 			app.
 		</p>
