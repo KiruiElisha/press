@@ -14,18 +14,21 @@ from oauthlib.oauth2 import AccessDeniedError
 from press.press.doctype.account_request.account_request import filter_ad_click_url_args
 from press.utils import log_error
 
+# How long a "Continue with Google" may take. Five minutes was too short on a phone, where the account chooser,
+# Google's own 2-step check and switching apps all count.
+STATE_MINUTES = 15
+
 
 @frappe.whitelist(allow_guest=True)
 def login(product: str | None = None, url_args: str | None = None):
 	flow = google_oauth_flow()
 	authorization_url, state = flow.authorization_url()
-	minutes = 5
 	payload = {"state": state}
 	if product:
 		payload["product"] = product
 	if url_args:
 		payload["url_args"] = url_args
-	frappe.cache().set_value(f"google_oauth_flow:{state}", payload, expires_in_sec=minutes * 60)
+	frappe.cache().set_value(f"google_oauth_flow:{state}", payload, expires_in_sec=STATE_MINUTES * 60)
 	return authorization_url
 
 
@@ -34,6 +37,12 @@ def callback(code: str | None = None, state: str | None = None):  # noqa: C901
 	cached_key = f"google_oauth_flow:{state}"
 	payload = frappe.cache().get_value(cached_key)
 	if not payload:
+		if frappe.session.user and frappe.session.user != "Guest":
+			# the same Google answer arrived twice (a reload, or a phone browser repeating the request), and the
+			# first one has already signed them in
+			frappe.local.response.type = "redirect"
+			frappe.local.response.location = "/dashboard"
+			return None
 		return invalid_login()
 
 	product = payload.get("product")
@@ -138,8 +147,16 @@ def id_token_claims(token: str, client_id: str) -> dict:
 
 
 def invalid_login():
-	frappe.local.response["http_status_code"] = 401
-	return "Invalid state parameter. The session timed out. Please try again or contact  Frappe Cloud support at https://frappecloud.com/support"
+	frappe.respond_as_web_page(
+		_("Google sign-in timed out"),
+		_(
+			"Your Google sign-in took too long, or this sign-in link was already used. Please try again. If it keeps happening, contact NERGAA Cloud support."
+		),
+		http_status_code=401,
+		indicator_color="orange",
+		primary_action="/dashboard/login",
+		primary_label=_("Back to log in"),
+	)
 
 
 def google_oauth_flow():

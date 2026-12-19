@@ -6,10 +6,12 @@ from __future__ import annotations
 import base64
 import json
 import time
+from unittest.mock import MagicMock, patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+from press.api import google
 from press.api.google import id_token_claims
 
 CLIENT_ID = "client.apps.googleusercontent.com"
@@ -53,3 +55,34 @@ class TestGoogleIdTokenClaims(FrappeTestCase):
 	def test_unverified_email_is_rejected(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "not verified"):
 			id_token_claims(unsigned_token(**google_claims(email_verified=False)), CLIENT_ID)
+
+
+class TestGoogleSignInState(FrappeTestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.local.response = frappe._dict()
+
+	def test_sign_in_state_lasts_fifteen_minutes(self):
+		flow = MagicMock()
+		flow.authorization_url.return_value = ("https://accounts.google.com/o/oauth2/auth", "state-15")
+		with patch.object(google, "google_oauth_flow", return_value=flow):
+			self.assertEqual(google.login(), "https://accounts.google.com/o/oauth2/auth")
+		self.assertTrue(frappe.cache().get_value("google_oauth_flow:state-15"))
+		self.assertGreater(frappe.cache().ttl(frappe.cache().make_key("google_oauth_flow:state-15")), 10 * 60)
+
+	def test_repeated_answer_after_signing_in_goes_to_the_dashboard(self):
+		frappe.set_user("Administrator")
+		frappe.local.response = frappe._dict()
+		self.assertIsNone(google.callback(code="c", state="already-used"))
+		self.assertEqual(frappe.local.response.type, "redirect")
+		self.assertEqual(frappe.local.response.location, "/dashboard")
+
+	def test_timed_out_sign_in_shows_a_page_with_a_way_back(self):
+		frappe.set_user("Guest")
+		frappe.local.response = frappe._dict()
+		google.callback(code="c", state="timed-out")
+		self.assertEqual(frappe.local.response.http_status_code, 401)
+		self.assertEqual(frappe.local.response.type, "page")
+		message = frappe.local.message
+		self.assertIn("NERGAA Cloud", message)
+		self.assertNotIn("Frappe Cloud", message)
