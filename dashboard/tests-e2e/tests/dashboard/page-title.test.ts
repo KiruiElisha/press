@@ -74,13 +74,13 @@ async function mockGroupPage(page: Parameters<typeof test>[1]['page']) {
 test('a list route names itself in the tab title', async ({ page }) => {
 	await page.goto('/dashboard/sites')
 
-	await expect(page).toHaveTitle('Sites - Frappe Cloud')
+	await expect(page).toHaveTitle('Sites - NERGAA Cloud')
 })
 
 test('a nested route names its section and its page', async ({ page }) => {
 	await page.goto('/dashboard/billing/invoices')
 
-	await expect(page).toHaveTitle('Billing - Invoices - Frappe Cloud')
+	await expect(page).toHaveTitle('Billing - Invoices - NERGAA Cloud')
 })
 
 test('a detail tab names the document and the tab', async ({ page }) => {
@@ -89,7 +89,7 @@ test('a detail tab names the document and the tab', async ({ page }) => {
 	await page.goto(`/dashboard/groups/${GROUP}/bench-config`)
 
 	// the document name shows until the document loads, then its title
-	await expect(page).toHaveTitle('Nightly - Config - Frappe Cloud', {
+	await expect(page).toHaveTitle('Nightly - Config - NERGAA Cloud', {
 		timeout: 15000,
 	})
 })
@@ -98,11 +98,11 @@ test('a detail tab retitles the page on a tab switch', async ({ page }) => {
 	await mockGroupPage(page)
 
 	await page.goto(`/dashboard/groups/${GROUP}/bench-config`)
-	await expect(page).toHaveTitle('Nightly - Config - Frappe Cloud', {
+	await expect(page).toHaveTitle('Nightly - Config - NERGAA Cloud', {
 		timeout: 15000,
 	})
 
 	await page.getByRole('tab', { name: 'Apps' }).click()
 
-	await expect(page).toHaveTitle('Nightly - Apps - Frappe Cloud')
+	await expect(page).toHaveTitle('Nightly - Apps - NERGAA Cloud')
 })

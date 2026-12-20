@@ -47,6 +47,11 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    fail `apt-mark`, and the repository's own Semgrep rule `apt-without-retries` blocked the sync that brought the
    playbook in. Drop once Frappe adds the retries.
 
+8. `dashboard/tests-e2e/tests/dashboard/page-title.test.ts` expects tab titles to end in "NERGAA Cloud", not
+   "Frappe Cloud". The dashboard says NERGAA Cloud (`dashboard/src/utils/title.js`, `APP_NAME`), so Frappe's
+   test of the titles failed on `nergaa` once that rename landed, and the "Client" job with it. Same routes and
+   the same checks, only the product name changes. Keep it for as long as the rename stays.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
