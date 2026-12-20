@@ -837,6 +837,7 @@
 		"recognised",
 		"nocase",
 		"ossec",
+		"otpsecret",
 		"popen",
 		"syscheck",
 		"yara",
