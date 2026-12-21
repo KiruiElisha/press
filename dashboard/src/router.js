@@ -543,6 +543,25 @@ let router = createRouter({
 			props: true,
 		},
 		{
+			// NERGAA Admin (System Managers): hot standby, bills and top-ups, BI streams; the server checks the role
+			path: '/nergaa-admin/standby',
+			name: 'NERGAA Hot Standby',
+			component: () => import('./pages/nergaa/admin/HotStandby.vue'),
+			meta: { title: 'Hot standby' },
+		},
+		{
+			path: '/nergaa-admin/bills',
+			name: 'NERGAA Bills',
+			component: () => import('./pages/nergaa/admin/AdminBills.vue'),
+			meta: { title: 'Bills and top-ups' },
+		},
+		{
+			path: '/nergaa-admin/bi',
+			name: 'NERGAA BI Streams',
+			component: () => import('./pages/nergaa/admin/BiStreams.vue'),
+			meta: { title: 'BI streaming' },
+		},
+		{
 			// The conversation's id, once it has one, so a chat can be reloaded, bookmarked and shared with support
 			path: '/troubleshoot/:conversation?',
 			name: 'Troubleshoot',
