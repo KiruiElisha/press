@@ -26,6 +26,7 @@ const THEMES = {
 		'Running',
 		'Retrying',
 		'Warning',
+		'Adding',
 	],
 	red: [
 		'Degraded',

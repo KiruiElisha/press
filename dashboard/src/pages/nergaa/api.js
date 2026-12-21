@@ -29,6 +29,8 @@ export const page = reactive({
 	servers: [],
 	orders: [],
 	accounts: [],
+	pending: [],
+	failed: [],
 	options: null,
 });
 
@@ -42,6 +44,8 @@ export function loadPage() {
 				servers: d.servers || [],
 				orders: d.orders || [],
 				accounts: d.accounts || [],
+				pending: d.pending || [],
+				failed: d.failed || [],
 				options: d.options || page.options,
 				loaded: true,
 				error: null,

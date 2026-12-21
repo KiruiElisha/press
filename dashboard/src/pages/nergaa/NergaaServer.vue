@@ -3,6 +3,7 @@
 		<Header :sticky="true">
 			<Breadcrumbs
 				:items="[
+					{ label: 'Servers', route: '/servers' },
 					{ label: 'NERGAA Servers', route: '/nergaa-servers' },
 					{ label: name, route: `/nergaa-servers/${name}` },
 				]"

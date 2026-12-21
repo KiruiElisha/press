@@ -88,23 +88,54 @@ const list = computed(() => {
 			icon: LucideServer,
 			route: onboardingComplete ? '/servers' : '/enable-servers',
 			isActive:
-				['New Server'].includes(routeName) ||
+				['New Server', 'New NERGAA Server', 'NERGAA Servers', 'NERGAA Server'].includes(
+					routeName,
+				) ||
 				routeName.startsWith('Server') ||
 				routeName === 'Enable Servers',
+			disabled: enforce2FA,
+			children: onboardingComplete
+				? [
+						{
+							name: 'All servers',
+							icon: LucideServer,
+							route: '/servers',
+							isActive:
+								routeName.startsWith('Server') || routeName === 'Enable Servers',
+						},
+						{
+							name: 'NERGAA Servers',
+							icon: LucideCloud,
+							route: '/nergaa-servers',
+							isActive: [
+								'NERGAA Servers',
+								'New NERGAA Server',
+								'NERGAA Server',
+								'New Server',
+							].includes(routeName),
+						},
+					]
+				: undefined,
+		},
+
+		{
+			name: 'Hot standby',
+			icon: LucideCopy,
+			route: '/nergaa-standby',
+			isActive: routeName === 'NERGAA Standby',
+			condition: onboardingComplete,
 			disabled: enforce2FA,
 		},
 
 		{
-			name: 'NERGAA Servers',
-			icon: LucideCloud,
-			route: '/nergaa-servers',
-			isActive: [
-				'NERGAA Servers',
-				'New NERGAA Server',
-				'NERGAA Server',
-			].includes(routeName),
+			name: 'Business Intelligence',
+			icon: LucideBarChart3,
+			is: 'BUTTON',
 			condition: onboardingComplete,
 			disabled: enforce2FA,
+			onClick: () => {
+				window.location.href = '/api/method/press.api.nergaa.bi_open'
+			},
 		},
 
 		{
@@ -131,6 +162,24 @@ const list = computed(() => {
 					icon: LucideActivity,
 					route: '/nergaa-admin/bi',
 					isActive: routeName === 'NERGAA BI Streams',
+				},
+				{
+					name: 'Fleet',
+					icon: LucideServer,
+					route: '/nergaa-admin/fleet',
+					isActive: routeName === 'NERGAA Fleet',
+				},
+				{
+					name: 'WhatsApp',
+					icon: LucideMessageCircle,
+					route: '/nergaa-admin/whatsapp',
+					isActive: routeName === 'NERGAA WhatsApp',
+				},
+				{
+					name: 'Private sites',
+					icon: LucideGlobe,
+					route: '/nergaa-admin/private-sites',
+					isActive: routeName === 'NERGAA Private Sites',
 				},
 			],
 		},

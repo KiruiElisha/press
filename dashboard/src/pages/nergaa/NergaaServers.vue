@@ -2,7 +2,10 @@
 	<div class="flex h-full flex-col">
 		<Header :sticky="true">
 			<Breadcrumbs
-				:items="[{ label: 'NERGAA Servers', route: '/nergaa-servers' }]"
+				:items="[
+					{ label: 'Servers', route: '/servers' },
+					{ label: 'NERGAA Servers', route: '/nergaa-servers' },
+				]"
 			/>
 		</Header>
 
@@ -39,6 +42,25 @@
 				class="rounded-md border border-outline-gray-2 px-4 py-3 text-base text-ink-gray-8"
 			>
 				{{ paidMessage }}
+			</div>
+
+			<div
+				v-for="p in page.pending"
+				:key="p.name"
+				class="flex flex-wrap items-center gap-3 rounded-md border border-outline-gray-2 px-4 py-3"
+			>
+				<lucide-plug class="h-4 w-4 shrink-0 text-ink-gray-5" />
+				<div class="min-w-0 flex-1 text-base text-ink-gray-8">
+					A connect command for a {{ p.role }} server is waiting until {{ p.expires }}.
+				</div>
+				<Button label="Cancel" @click="cancelConnect(p)" />
+			</div>
+			<div
+				v-for="f in page.failed"
+				:key="f.name"
+				class="rounded-md border border-outline-red-2 bg-surface-red-1 px-4 py-3 text-base text-ink-red-4"
+			>
+				{{ f.public_ip || "A server" }} couldn't connect: {{ f.error }}
 			</div>
 
 			<TabButtons
@@ -158,6 +180,13 @@ function onPaid() {
 	loadPage();
 }
 
+function cancelConnect(p) {
+	call("own_server_cancel", { name: p.name }).then(() => {
+		toast.success("Connect command cancelled.");
+		loadPage();
+	});
+}
+
 function cancelOrder(o) {
 	confirmDialog({
 		title: "Cancel this order?",
@@ -227,7 +256,7 @@ const newServer = () => ({
 	label: "New Server",
 	variant: "solid",
 	slots: { prefix: icon("plus") },
-	onClick: () => router.push({ name: "New NERGAA Server" }),
+	onClick: () => router.push({ name: "New Server" }),
 });
 
 const serverList = computed(() => ({
