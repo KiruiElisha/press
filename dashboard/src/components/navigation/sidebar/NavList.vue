@@ -98,9 +98,41 @@ const list = computed(() => {
 			name: 'NERGAA Servers',
 			icon: LucideCloud,
 			route: '/nergaa-servers',
-			isActive: ['NERGAA Servers', 'New NERGAA Server', 'NERGAA Server'].includes(routeName),
+			isActive: [
+				'NERGAA Servers',
+				'New NERGAA Server',
+				'NERGAA Server',
+			].includes(routeName),
 			condition: onboardingComplete,
 			disabled: enforce2FA,
+		},
+
+		{
+			// NERGAA's own operations, for System Managers (the server refuses everyone else too)
+			name: 'NERGAA Admin',
+			icon: LucideShieldCheck,
+			route: '/nergaa-admin/standby',
+			condition: Boolean($team.doc?.is_desk_user),
+			children: [
+				{
+					name: 'Hot standby',
+					icon: LucideCopy,
+					route: '/nergaa-admin/standby',
+					isActive: routeName === 'NERGAA Hot Standby',
+				},
+				{
+					name: 'Bills and top-ups',
+					icon: LucideReceipt,
+					route: '/nergaa-admin/bills',
+					isActive: routeName === 'NERGAA Bills',
+				},
+				{
+					name: 'BI streaming',
+					icon: LucideActivity,
+					route: '/nergaa-admin/bi',
+					isActive: routeName === 'NERGAA BI Streams',
+				},
+			],
 		},
 
 		{
