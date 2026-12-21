@@ -134,7 +134,7 @@ let router = createRouter({
 		{
 			name: 'New Server',
 			path: '/servers/new',
-			component: () => import('./pages/NewServer.vue'),
+			component: () => import('./pages/nergaa/NewNergaaServer.vue'),
 			meta: { title: 'New Server' },
 		},
 		{
@@ -211,6 +211,12 @@ let router = createRouter({
 					path: 'payment-methods',
 					component: () => import('./pages/BillingPaymentMethods.vue'),
 					meta: { title: 'Payment Methods' },
+				},
+				{
+					name: 'BillingNergaaBills',
+					path: 'nergaa-bills',
+					component: () => import('./pages/nergaa/CustomerBills.vue'),
+					meta: { title: 'NERGAA bills' },
 				},
 				{
 					name: 'BillingMarketplacePayouts',
@@ -543,6 +549,12 @@ let router = createRouter({
 			props: true,
 		},
 		{
+			path: '/nergaa-standby',
+			name: 'NERGAA Standby',
+			component: () => import('./pages/nergaa/CustomerStandby.vue'),
+			meta: { title: 'Hot standby' },
+		},
+		{
 			// NERGAA Admin (System Managers): hot standby, bills and top-ups, BI streams; the server checks the role
 			path: '/nergaa-admin/standby',
 			name: 'NERGAA Hot Standby',
@@ -560,6 +572,24 @@ let router = createRouter({
 			name: 'NERGAA BI Streams',
 			component: () => import('./pages/nergaa/admin/BiStreams.vue'),
 			meta: { title: 'BI streaming' },
+		},
+		{
+			path: '/nergaa-admin/fleet',
+			name: 'NERGAA Fleet',
+			component: () => import('./pages/nergaa/admin/AdminFleet.vue'),
+			meta: { title: 'Fleet' },
+		},
+		{
+			path: '/nergaa-admin/whatsapp',
+			name: 'NERGAA WhatsApp',
+			component: () => import('./pages/nergaa/admin/AdminWhatsApp.vue'),
+			meta: { title: 'WhatsApp' },
+		},
+		{
+			path: '/nergaa-admin/private-sites',
+			name: 'NERGAA Private Sites',
+			component: () => import('./pages/nergaa/admin/AdminPrivateSites.vue'),
+			meta: { title: 'Private sites' },
 		},
 		{
 			// The conversation's id, once it has one, so a chat can be reloaded, bookmarked and shared with support

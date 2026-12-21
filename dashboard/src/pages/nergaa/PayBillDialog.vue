@@ -6,14 +6,19 @@
 		<template #body-content>
 			<div class="space-y-4">
 				<p class="text-base text-ink-gray-7">
-					The first bill for your {{ order.role }} server ({{
-						order.size_label
-					}}). The server is made as soon as the payment arrives.
-					<span v-if="kesText(order.total)">
-						With M-PESA it's {{ kesText(order.total) }}.
+					<template v-if="order.kind === 'bill'">
+						Pay {{ order.title || order.bill }}.
+					</template>
+					<template v-else>
+						The first bill for your {{ order.role }} server ({{
+							order.size_label
+						}}). The server is made as soon as the payment arrives.
+					</template>
+					<span v-if="kesLabel">
+						With M-PESA it's {{ kesLabel }}.
 					</span>
 				</p>
-				<RateCredit v-if="kesText(order.total)" />
+				<RateCredit v-if="kesLabel" />
 				<div v-if="loadingMethods" class="text-base text-ink-gray-5">
 					Loading…
 				</div>
@@ -74,7 +79,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
 	call,
 	errorText,
-	kesText,
 	loadPayOptions,
 	money,
 	payMethods,
@@ -106,6 +110,11 @@ const methods = computed(() =>
 		(m) => !(m.newCard && newCardOff.value),
 	),
 );
+const kesLabel = computed(() => {
+	const rate = o.value?.kes_per_usd;
+	const usd = props.order.total;
+	return rate ? `about KES ${Math.ceil(usd * rate).toLocaleString()}` : "";
+});
 const picked = computed(() => methods.value.find((m) => m.key === how.value));
 const buttonLabel = computed(() => {
 	if (waiting.value) return "Waiting for the payment…";
@@ -259,7 +268,7 @@ function watchTopup(topup) {
 				else {
 					waiting.value = false;
 					message.value =
-						"Still waiting for the payment. The servers page updates when it arrives.";
+						"Still waiting for the payment. This page updates when it arrives.";
 				}
 			})
 			.catch((e) => {

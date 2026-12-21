@@ -86,6 +86,13 @@ const toggleSort = () => {
 		</Button>
 	</Header>
 
+	<div class="mx-5 mb-4 rounded-lg border border-outline-gray-2 px-4 py-3 text-base text-ink-gray-7">
+		Order a NERGAA server, make one in your cloud account, or connect a server you already have.
+		<router-link to="/nergaa-servers" class="ml-1 font-medium text-ink-gray-9 underline">
+			NERGAA Servers
+		</router-link>
+	</div>
+
 	<!-- filters -->
 	<div class="flex gap-3 items-center px-5">
 		<TextInput

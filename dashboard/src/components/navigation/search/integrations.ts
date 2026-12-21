@@ -66,6 +66,7 @@ export const addIntegrations = () => {
 		onSuccess(data) {
 			const defaultItems = [
 				{ name: 'List', route: '/servers', icon: LucideCircleDashed },
+				{ name: 'NERGAA Servers', route: '/nergaa-servers', icon: LucideServer },
 				{ name: 'New', route: '/servers/new', icon: LucideCirclePlus },
 			];
 			const tmp = data.map((x) => {

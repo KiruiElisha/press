@@ -3,8 +3,9 @@
 		<Header>
 			<Breadcrumbs
 				:items="[
+					{ label: 'Servers', route: '/servers' },
 					{ label: 'NERGAA Servers', route: '/nergaa-servers' },
-					{ label: 'New Server', route: '/nergaa-servers/new' },
+					{ label: 'New Server', route: '/servers/new' },
 				]"
 			/>
 		</Header>

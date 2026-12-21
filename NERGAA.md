@@ -52,6 +52,13 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
    test of the titles failed on `nergaa` once that rename landed, and the "Client" job with it. Same routes and
    the same checks, only the product name changes. Keep it for as long as the rename stays.
 
+9. `dashboard/index.html` noscript text says NERGAA Cloud, not Frappe Cloud.
+
+10. Dashboard pages for NERGAA Cloud: NERGAA Servers (under the Servers sidebar item; `/servers/new` opens the
+    NERGAA order form), customer Hot standby, Business Intelligence, Billing → NERGAA bills, and NERGAA Admin
+    (hot standby, bills, BI streams, fleet, WhatsApp, private sites). Data comes from `press.api.nergaa.*` in
+    the nergaa_cloud app.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
