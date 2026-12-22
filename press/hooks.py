@@ -243,7 +243,8 @@ scheduler_events = {
 		"press.press.doctype.payment_due_extension.payment_due_extension.remove_payment_due_extension",
 		"press.press.doctype.tls_certificate.tls_certificate.notify_custom_tls_renewal",
 		"press.press.doctype.tls_certificate.tls_certificate.retrigger_pending_site_domain_callbacks",
-		"press.press.doctype.site.site.suspend_sites_exceeding_disk_usage_for_last_14_days",
+		"press.press.doctype.site.site.suspend_sites_exceeding_disk_usage",
+		"press.press.doctype.site.site.send_storage_limit_early_warning",
 		"press.press.doctype.user_2fa.user_2fa.send_2fa_recovery_code_reminders",
 		"press.press.doctype.registry_server.registry_server.delete_old_images_from_registry",
 		"press.press.doctype.site_backup.site_backup.delete_backups_for_archived_sites_after_retention",
@@ -254,6 +255,7 @@ scheduler_events = {
 		"press.press.doctype.request_abuse_daily.request_abuse_daily.record_yesterday",
 	],
 	"hourly": [
+		"press.account_deletion.erasure.retry_erasures",
 		"press.press.doctype.site.backups.cleanup_local",
 		"press.press.doctype.agent_job.agent_job.update_job_step_status",
 		"press.press.doctype.bench.bench.archive_obsolete_benches",
@@ -426,9 +428,6 @@ scheduler_events = {
 			"press.press.doctype.site.site_usages.update_cpu_usages",
 			"press.press.doctype.site.site_usages.update_disk_usages",
 		],
-		"15 2,4 * * *": [
-			"press.press.doctype.team_deletion_request.team_deletion_request.process_team_deletion_requests",
-		],
 		"0 0 1 */3 *": ["press.press.doctype.backup_restoration_test.backup_test.run_backup_restore_test"],
 		"0 8 * * *": [
 			"press.press.doctype.aws_savings_plan_recommendation.aws_savings_plan_recommendation.create",
@@ -490,7 +489,6 @@ before_tests = "press.tests.before_test.execute"
 override_whitelisted_methods = {
 	"upload_file": "press.overrides.upload_file",
 	"frappe.integrations.oauth2_logins.login_via_frappe": "press.overrides.login_via_frappe",
-	"frappe.website.doctype.personal_data_deletion_request.personal_data_deletion_request.confirm_deletion": "press.press.doctype.team_deletion_request.personal_data_erasure.confirm_deletion",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -502,7 +500,6 @@ override_whitelisted_methods = {
 
 # nosemgrep: override-doctype-class - the Frappe of Frappe Cloud has no extend_doctype_class
 override_doctype_class = {
-	"Personal Data Deletion Request": "press.press.doctype.team_deletion_request.personal_data_deletion.PressPersonalDataDeletionRequest",
 	"User": "press.overrides.CustomUser",
 	"Scheduled Job Type": "press.overrides.PressScheduledJobType",
 	"System Console": "press.access.data_console.PressSystemConsole",
@@ -614,6 +611,6 @@ after_migrate = [
 	"press.overrides.before_after_migrate",
 	"press.api.account.clear_country_list_cache",
 	"press.access.core_permissions.sync_core_permissions",
-	"press.press.doctype.team_deletion_request.personal_data_deletion.set_web_form_copy",
+	"press.press.doctype.account_deletion_request.account_deletion_request.unpublish_frappe_web_form",
 	"press.sanity.checks",
 ]

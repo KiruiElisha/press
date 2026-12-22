@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 
 import frappe
@@ -13,6 +14,7 @@ from oauthlib.oauth2 import AccessDeniedError
 
 from press.press.doctype.account_request.account_request import filter_ad_click_url_args
 from press.utils import log_error
+from press.www.login import same_origin_path
 
 # How long a "Continue with Google" may take. Five minutes was too short on a phone, where the account chooser,
 # Google's own 2-step check and switching apps all count.
@@ -30,6 +32,13 @@ def login(product: str | None = None, url_args: str | None = None):
 		payload["url_args"] = url_args
 	frappe.cache().set_value(f"google_oauth_flow:{state}", payload, expires_in_sec=STATE_MINUTES * 60)
 	return authorization_url
+
+
+def redirect_after_login(payload: dict) -> str | None:
+	"""Return the dashboard login's same-origin `redirect`, kept in `url_args` through Google."""
+	url_args = json.loads(payload.get("url_args") or "null")
+	redirect = url_args.get("redirect") if isinstance(url_args, dict) else None
+	return same_origin_path(redirect) if isinstance(redirect, str) else None
 
 
 @frappe.whitelist(allow_guest=True)
@@ -102,7 +111,9 @@ def callback(code: str | None = None, state: str | None = None):  # noqa: C901
 			frappe.local.response.location = "/dashboard"
 		else:
 			team = frappe.get_doc("Team", team_name)
-			frappe.local.response.location = f"/dashboard{team.get_route_on_login()}"
+			frappe.local.response.location = redirect_after_login(payload) or (
+				f"/dashboard{team.get_route_on_login()}"
+			)
 		return None
 
 	# create account request
