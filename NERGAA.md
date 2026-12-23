@@ -59,6 +59,12 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
     (hot standby, bills, BI streams, fleet, WhatsApp, private sites). Data comes from `press.api.nergaa.*` in
     the nergaa_cloud app.
 
+11. `dashboard/tests-e2e/tests/dashboard/site-uptime.test.ts` — "site uptime bars stay wide enough on a phone
+    viewport" polls the bar width with a 30s timeout instead of the 5s default, like the bar count before it.
+    The analytics page renders its heavy charts first, and a single `boundingBox()` waited about 7s in CI, so the
+    poll timed out before it read one width and the "Client" job failed on the 2026-12-23 sync. Same check, more
+    time. Drop once Frappe raises it.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 

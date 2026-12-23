@@ -88,8 +88,14 @@ test('site uptime bars stay wide enough on a phone viewport', async ({
 		.first()
 		.locator('.max-w-4')
 	await expect(firstChunkBars).toHaveCount(14, { timeout: 30000 })
+	// The page renders its heavy charts first: a single boundingBox() can wait past the 5s default
 	await expect
-		.poll(async () => (await firstChunkBars.first().boundingBox())?.width ?? 0)
+		.poll(
+			async () => (await firstChunkBars.first().boundingBox())?.width ?? 0,
+			{
+				timeout: 30000,
+			},
+		)
 		.toBeGreaterThanOrEqual(5)
 })
 
