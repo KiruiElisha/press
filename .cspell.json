@@ -842,6 +842,12 @@
 		"syscheck",
 		"yara",
 		"yarac",
-		"certifi"
+		"certifi",
+		"Spamhaus",
+		"ARTEX",
+		"nftables",
+		"saddr",
+		"daddr",
+		"getaddrinfo"
 	]
 }

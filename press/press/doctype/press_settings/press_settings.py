@@ -12,7 +12,7 @@ from frappe.utils import get_url, validate_email_address
 from twilio.rest import Client
 
 from press.api.billing import get_stripe
-from press.security import fail2ban
+from press.security import fail2ban, ip_blocklist
 
 
 class PressSettings(Document):
@@ -51,12 +51,16 @@ class PressSettings(Document):
 		backup_region: DF.Data | None
 		backup_rotation_scheme: DF.Literal["FIFO", "Grandfather-father-son"]
 		bench_configuration: DF.Code
+		blocked_ips: DF.SmallText | None
 		branch: DF.Data | None
+		build_affinity_window: DF.Int
 		build_cpu_threshold: DF.Float
 		build_directory: DF.Data | None
 		build_io_threshold: DF.Float
 		build_memory_threshold: DF.Float
+		build_ramp_cost: DF.Float
 		build_ramp_window: DF.Int
+		build_speed_window: DF.Int
 		build_server: DF.Link | None
 		central_migration_server: DF.Link | None
 		certbot_directory: DF.Data
@@ -304,6 +308,8 @@ class PressSettings(Document):
 	def validate(self):
 		fail2ban.validate_ips(self.fail2ban_ignore_ips)
 		self.validate_production_server_ips()
+		if self.blocked_ips and self.has_value_changed("blocked_ips"):
+			ip_blocklist.validate_ips(self.blocked_ips)
 
 		if self.max_concurrent_physical_restorations > 5:
 			frappe.throw("Please set Max Concurrent Physical Restorations to less than 5.")
@@ -324,7 +330,7 @@ class PressSettings(Document):
 		self.validate_build_scheduler_settings()
 
 	def validate_build_scheduler_settings(self):
-		"""The scheduler divides by each threshold"""
+		"""The scheduler divides by each threshold. A ramp cost of 0 would send every build to one server."""
 		if not self.use_live_load_build_scheduler:
 			return
 
@@ -332,6 +338,7 @@ class PressSettings(Document):
 			"build_io_threshold",
 			"build_cpu_threshold",
 			"build_memory_threshold",
+			"build_ramp_cost",
 		)
 		for field in fields:
 			if (self.get(field) or 0) <= 0:
@@ -349,6 +356,8 @@ class PressSettings(Document):
 
 	def on_update(self):
 		self.sync_firewalls_on_production_ip_change()
+		if self.has_value_changed("blocked_ips"):
+			ip_blocklist.rebuild()
 
 	def sync_firewalls_on_production_ip_change(self):
 		"""Server firewalls allow the production IPs. Without a sync, they keep the old ones."""
