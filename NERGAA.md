@@ -65,6 +65,11 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
     poll timed out before it read one width and the "Client" job failed on the 2026-12-23 sync. Same check, more
     time. Drop once Frappe raises it.
 
+12. `press/auth.py` — `is_published_by_nergaa` lets the names nergaa_cloud publishes as `press.api.nergaa.<name>`
+    through the URL allowlist. Frappe now matches a method by the module that defines it (48c2e6988), and that
+    module doesn't exist, so customers and payment callbacks would have been refused. Only exact names from
+    `override_whitelisted_methods` pass; the methods check the caller themselves.
+
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.
 
