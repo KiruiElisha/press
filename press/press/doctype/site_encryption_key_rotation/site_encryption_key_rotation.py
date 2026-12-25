@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 	from press.press.doctype.site.site import Site
 
 ROTATE_ENCRYPTION_KEY_JOB_TYPE = "Rotate Encryption Key"
+CHECKLIST_DAYS = 30
 FINISHED_JOB_STATUSES = ("Success", "Failure", "Delivery Failure")
 
 
@@ -32,7 +33,7 @@ class SiteEncryptionKeyRotation(Document):
 		agent_job: DF.Link | None
 		old_backup_encryption_key: DF.Password | None
 		old_encryption_key: DF.Password | None
-		site: DF.Link
+		site: DF.Data
 		status: DF.Literal["Running", "Success", "Failure"]
 	# end: auto-generated types
 
@@ -79,6 +80,9 @@ class SiteEncryptionKeyRotation(Document):
 	def finish(self, job: AgentJob):
 		self.db_set("status", "Success" if job.status == "Success" else "Failure")
 		site = self.site_doc
+		if job.status != "Success":
+			# Login secrets are reset before the job is sent, and stay in use until the cache is cleared
+			Agent(site.server).clear_site_cache(site)
 		# A failed job can still have changed the key. A job without an ID never reached the server.
 		if job.job_id:
 			config = self.fetch_server_config()
@@ -99,8 +103,24 @@ class SiteEncryptionKeyRotation(Document):
 			site.update_site_config({"maintenance_mode": 1})
 
 
+def rename_site(old: str, new: str):
+	"""Reads first: Frappe's own update of a Link field locks other sites' rotations until the rename ends."""
+	for name in frappe.get_all("Site Encryption Key Rotation", {"site": old}, pluck="name"):
+		frappe.db.set_value("Site Encryption Key Rotation", name, "site", new, update_modified=False)
+
+
 def has_running_rotation(site: str) -> bool:
 	return bool(frappe.db.exists("Site Encryption Key Rotation", {"site": site, "status": "Running"}))
+
+
+def delete_old_checklists():
+	"""The names of saved secrets help an attacker too, so don't keep them longer than needed."""
+	filters = {
+		"attached_to_doctype": "Site Encryption Key Rotation",
+		"creation": ("<", frappe.utils.add_days(None, -CHECKLIST_DAYS)),
+	}
+	for file in frappe.get_all("File", filters, pluck="name"):
+		frappe.delete_doc("File", file, ignore_permissions=True)
 
 
 def validate_retry(job: AgentJob):
