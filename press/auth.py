@@ -94,6 +94,8 @@ WEB_FORM_ACCEPT = "/api/method/frappe.website.doctype.web_form.web_form.accept"
 # Frappe saves a web form that is not published also, so the path alone does not stop it
 DENIED_WEB_FORM_DOCTYPES = ("Personal Data Deletion Request",)
 
+NERGAA_METHODS = "press.api.nergaa."
+
 ALLOWED_OPTIONS_ENDPOINTS = [
 	"/api/method/press.mcp.handler",
 ]
@@ -174,14 +176,24 @@ def is_denied_web_form(web_form) -> bool:
 	return frappe.db.get_value("Web Form", web_form, "doc_type") in DENIED_WEB_FORM_DOCTYPES
 
 
+def is_published_by_nergaa(name: str) -> bool:
+	"""NERGAA's own app publishes its customer methods as press.api.nergaa.<name>, a module that doesn't exist:
+	each is an exact name in override_whitelisted_methods, so the list of them is the allow-list."""
+	return name.startswith(NERGAA_METHODS) and name in frappe.get_hooks("override_whitelisted_methods", {})
+
+
 def is_defined_in_allowed_module(path: str) -> bool:
 	"""Match a method by the module that defines it."""
 	allowed = tuple(ALLOWED_WILDCARD_PATHS)
 	if not path.startswith(allowed):
 		return False
 
+	name = path.removeprefix("/api/method/").split("/")[0]
+	if is_published_by_nergaa(name):
+		return True
+
 	try:
-		method = frappe.get_attr(path.removeprefix("/api/method/").split("/")[0])
+		method = frappe.get_attr(name)
 	except Exception:
 		return False
 
