@@ -1,6 +1,7 @@
 import json
 import runpy
 from pathlib import Path
+from subprocess import CalledProcessError, CompletedProcess
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -14,9 +15,9 @@ from press.auth import validate_path
 from press.press.doctype.network_blocklist.network_blocklist import NetworkBlocklist
 from press.press.doctype.press_settings.test_press_settings import create_test_press_settings
 from press.press.doctype.proxy_server.test_proxy_server import create_test_proxy_server
-from press.security import ip_blocklist
+from press.security import cloudflare, ip_blocklist
 from press.tests.test_staff_role_scopes import create_staff_user
-from press.utils.test import foreground_enqueue_doc
+from press.utils.test import foreground_enqueue, foreground_enqueue_doc
 
 
 def load_server_script():
@@ -303,6 +304,42 @@ class TestIPBlocklist(FrappeTestCase):
 				self.settings.save()
 			self.assertIn(message, str(context.exception))
 
+	def use_cloudflare_list(self):
+		self.settings.cloudflare_account_id = "account"
+		self.settings.cloudflare_ip_list_id = "list"
+		self.settings.cloudflare_api_token = "token"
+		self.settings.save()
+		return f"{cloudflare.API_URL}/accounts/account/rules/lists/list/items"
+
+	@patch("frappe.enqueue", new=foreground_enqueue)
+	def test_each_new_list_replaces_the_items_of_the_cloudflare_list(self):
+		url = self.use_cloudflare_list()
+
+		with responses.RequestsMock() as api:
+			api.put(url, json={"success": True})
+			ip_blocklist.create("1.10.16.0/20\n10.0.0.0/24", "8.134.154.188/32")
+			request = api.calls[0].request
+
+		self.assertEqual(json.loads(request.body), [{"ip": "1.10.16.0/20"}, {"ip": "8.134.154.188/32"}])
+		self.assertEqual(request.headers["Authorization"], "Bearer token")
+
+	@patch("frappe.enqueue", new=foreground_enqueue)
+	def test_new_list_does_not_call_cloudflare_without_a_cloudflare_list_in_press_settings(self):
+		self.settings.db_set("cloudflare_ip_list_id", "")
+
+		with responses.RequestsMock():
+			ip_blocklist.create("1.10.16.0/20", "")
+
+		self.assertEqual(self.get_new_list(), ["1.10.16.0/20"])
+
+	def test_cloudflare_sync_raises_when_cloudflare_rejects_the_list(self):
+		url = self.use_cloudflare_list()
+		ip_blocklist.create("1.10.16.0/20", "")
+
+		with responses.RequestsMock() as api:
+			api.put(url, status=403, json={"success": False})
+			self.assertRaisesRegex(requests.HTTPError, "403", cloudflare.sync_ip_blocklist)
+
 	@patch("frappe.enqueue_doc", new=foreground_enqueue_doc)
 	@patch("press.press.doctype.server.server.Ansible")
 	def test_setup_ip_blocklist_runs_the_play_with_the_url_of_the_endpoint(self, ansible: Mock):
@@ -316,10 +353,45 @@ class TestIPBlocklist(FrappeTestCase):
 
 
 class TestIPBlocklistServerScript(FrappeTestCase):
-	@patch("subprocess.run")
-	def test_script_loads_ipv4_and_ipv6_networks_into_their_own_sets(self, run: Mock):
+	def setUp(self):
+		patcher = patch("subprocess.run", return_value=self.nft_result())
+		self.run_nft = patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def nft_result(self, error=""):
+		return CompletedProcess(["nft", "-f", "-"], returncode=1 if error else 0, stderr=error)
+
+	def rulesets(self):
+		return [call.kwargs["input"] for call in self.run_nft.call_args_list]
+
+	def test_script_loads_ipv4_and_ipv6_networks_into_their_own_sets(self):
 		load_server_script().apply(["1.10.16.0/20", "198.51.100.7/32", "2a06:e480::/29"])
 
-		ruleset = run.call_args.kwargs["input"]
+		(ruleset,) = self.rulesets()
 		self.assertIn("networks4 { 1.10.16.0/20, 198.51.100.7/32 }", ruleset)
 		self.assertIn("networks6 { 2a06:e480::/29 }", ruleset)
+
+	def test_script_deletes_the_sets_and_loads_again_when_a_network_overlaps_a_loaded_one(self):
+		overlap = self.nft_result("/dev/stdin:25:42-56: Error: interval overlaps with an existing one")
+		self.run_nft.side_effect = [overlap, self.nft_result(), self.nft_result()]
+		script = load_server_script()
+
+		script.apply(["198.51.100.6/32"])
+
+		first, delete, second = self.rulesets()
+		self.assertEqual(delete, script.DELETE_SETS)
+		self.assertIn("networks4 { 198.51.100.6/32 }", second)
+		self.assertEqual(first, second)
+
+	def test_script_fails_and_keeps_the_loaded_networks_on_another_nft_error(self):
+		self.run_nft.return_value = self.nft_result("Error: Could not process rule: Operation not permitted")
+
+		self.assertRaises(CalledProcessError, load_server_script().apply, ["198.51.100.6/32"])
+
+		self.assertEqual(self.run_nft.call_count, 1)
+
+	def test_script_fails_when_the_networks_still_overlap_without_the_old_sets(self):
+		overlap = self.nft_result("Error: interval overlaps with an existing one")
+		self.run_nft.side_effect = [overlap, self.nft_result(), overlap]
+
+		self.assertRaises(CalledProcessError, load_server_script().apply, ["198.51.100.6/32"])

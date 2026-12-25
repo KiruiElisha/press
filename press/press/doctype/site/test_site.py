@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import typing
+from contextlib import contextmanager
 from unittest.mock import Mock, patch
 
 import frappe
@@ -43,6 +44,7 @@ from press.press.doctype.site.site import (
 	process_archive_site_job_update,
 	process_new_site_job_update,
 	process_rename_site_job_update,
+	process_restore_job_update,
 	send_storage_limit_early_warning,
 	send_warning_mail_regarding_sites_exceeding_disk_usage,
 	suspend_sites_exceeding_disk_usage,
@@ -1555,17 +1557,78 @@ class TestSiteConfigValidation(FrappeTestCase):
 		self.site.reload()
 		self.site.save()
 
+	def set_key(self, **extra) -> str:
+		key = Fernet.generate_key().decode()
+		self.site.update_config({"encryption_key": key, "backup_encryption_key": "passphrase", **extra})
+		return key
+
+	def last_config_request(self) -> dict:
+		filters = {"job_type": "Update Site Configuration", "site": self.site.name}
+		return json.loads(frappe.get_last_doc("Agent Job", filters).request_data)
+
 	def test_encryption_key_that_is_not_a_fernet_key_is_rejected(self):
-		for key in ENCRYPTION_KEYS:
-			with self.subTest(key=key):
-				self.assertRaisesRegex(
-					frappe.ValidationError,
-					"not a valid encryption key",
-					self.site.update_config,
-					{key: "not-a-fernet-key"},
-				)
+		rows = [{"key": "encryption_key", "value": "not-a-fernet-key", "type": "Password"}]
+		for update, config in (
+			(self.site.update_config, {"encryption_key": "not-a-fernet-key"}),
+			(self.site.update_site_config, rows),
+		):
+			with self.subTest(update=update.__name__):
+				self.assertRaisesRegex(frappe.ValidationError, "not a valid encryption key", update, config)
 				self.site.reload()
-				self.assertNotIn(key, json.loads(self.site.config))
+				self.assertNotIn("encryption_key", json.loads(self.site.config))
+
+	def test_backup_encryption_key_can_be_any_passphrase(self):
+		self.set_key()
+		self.assertEqual(json.loads(self.site.config)["backup_encryption_key"], "passphrase")
+
+	def test_full_config_write_keeps_encryption_keys_that_were_not_sent(self):
+		key = self.set_key()
+		for rows in (
+			[{"key": "key1", "value": "value1", "type": "String"}],
+			[{"key": "encryption_key", "value": None, "type": "Password"}],
+		):
+			with self.subTest(rows=rows):
+				self.site.update_site_config(rows)
+				config = json.loads(self.site.config)
+				self.assertEqual(config["encryption_key"], key)
+				self.assertEqual(config["backup_encryption_key"], "passphrase")
+
+	def test_full_config_write_replaces_an_encryption_key_that_was_sent(self):
+		self.set_key()
+		new_key = Fernet.generate_key().decode()
+		self.site.update_site_config([{"key": "encryption_key", "value": new_key, "type": "Password"}])
+		self.assertEqual(json.loads(self.site.config)["encryption_key"], new_key)
+
+	def test_agent_is_never_told_to_remove_an_encryption_key(self):
+		self.set_key(key1="value1")
+		with patch.object(Agent, "get_similar_in_execution_job", return_value=None):
+			self.site.delete_multiple_config(["key1", *ENCRYPTION_KEYS])
+		self.assertEqual(self.last_config_request()["remove"], ["key1"])
+
+	def test_encryption_keys_cannot_be_deleted(self):
+		key = self.set_key()
+		for name in ENCRYPTION_KEYS:
+			with self.subTest(key=name):
+				self.assertRaisesRegex(
+					frappe.ValidationError, f"can't delete <b>{name}</b>", self.site.delete_config, name
+				)
+		self.assertEqual(json.loads(self.site.config)["encryption_key"], key)
+
+	def test_restore_saves_the_encryption_key_of_the_backup(self):
+		from press.press.doctype.agent_job.test_agent_job import create_test_agent_job
+
+		self.set_key()
+		old_key = Fernet.generate_key().decode()
+		job = create_test_agent_job("Restore Site", server=self.site.server, status="Success")
+		job.update({"site": self.site.name, "output": "frappe 15.0.0"})
+		job.request_data = json.dumps({"sanitized_config_content": {"encryption_key": old_key}})
+		self.site.db_set("status", "Installing")
+
+		process_restore_job_update(job)
+
+		config = json.loads(frappe.db.get_value("Site", self.site.name, "config"))
+		self.assertEqual(config["encryption_key"], old_key)
+		self.assertEqual(config["backup_encryption_key"], "passphrase")
 
 	def test_fernet_encryption_key_is_saved(self):
 		value = Fernet.generate_key().decode()
@@ -1805,17 +1868,18 @@ class TestNotifyTeamsNearingStorageLimits(FrappeTestCase):
 class TestRotateDatabasePassword(FrappeTestCase):
 	def setUp(self):
 		self.site = create_test_site("rotatedbpassword")
+		self.site_config = {"db_name": "_db1", "db_password": "password"}  # pragma: allowlist secret
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
 
-	def test_only_system_managers_can_rotate(self):
+	def test_users_outside_the_sites_team_cannot_rotate(self):
 		user = frappe.get_doc(
 			{"doctype": "User", "email": frappe.mock("email"), "first_name": "Staff"}
 		).insert()
 
-		with self.set_user(user.name), self.assertRaisesRegex(frappe.PermissionError, "System Manager"):
+		with self.set_user(user.name), self.assertRaisesRegex(frappe.PermissionError, "Only team admins"):
 			self.site.rotate_database_password()
 
 	@patch("press.press.doctype.site.site.log_site_activity")
@@ -1824,11 +1888,14 @@ class TestRotateDatabasePassword(FrappeTestCase):
 	def test_rotate_changes_password_on_database_then_in_site_config(self, ansible, agent, log_activity):
 		ansible.return_value.run.return_value = Mock(status="Success")
 
-		with patch.object(Site, "fetch_info", return_value={"config": {"db_name": "_db1"}}):
+		with patch.object(Site, "fetch_info", return_value={"config": self.site_config}):
 			self.site._rotate_database_password()
 
 		variables = ansible.call_args.kwargs["variables"]
 		self.assertEqual(variables["db_user"], "_db1")
+		# PASSWORD('password') in MariaDB, so the playbook can compare it with the user's current one
+		expected_hash = "*2470C0C06DEE42FD1618BB99005ADCA2EC9D1E19"  # pragma: allowlist secret
+		self.assertEqual(variables["current_password_hash"], expected_hash)
 		self.assertEqual(ansible.call_args.kwargs["playbook"], "mariadb_change_site_password.yml")
 		create_agent_job = agent.return_value.create_agent_job
 		_, path, data = create_agent_job.call_args.args
@@ -1846,7 +1913,7 @@ class TestRotateDatabasePassword(FrappeTestCase):
 		frappe.db.set_value("Bench", self.site.bench, "database_server", benchs_database_server.name)
 		ansible.return_value.run.return_value = Mock(status="Success")
 
-		with patch.object(Site, "fetch_info", return_value={"config": {"db_name": "_db1"}}):
+		with patch.object(Site, "fetch_info", return_value={"config": self.site_config}):
 			self.site._rotate_database_password()
 
 		self.assertEqual(ansible.call_args.kwargs["server"].name, benchs_database_server.name)
@@ -1858,12 +1925,26 @@ class TestRotateDatabasePassword(FrappeTestCase):
 		ansible.return_value.run.return_value.name = "play-1"
 
 		with (
-			patch.object(Site, "fetch_info", return_value={"config": {"db_name": "_db1"}}),
+			patch.object(Site, "fetch_info", return_value={"config": self.site_config}),
 			self.assertRaisesRegex(frappe.ValidationError, "Couldn't change the database password.*play-1"),
 		):
 			self.site._rotate_database_password()
 
 		agent.return_value.create_agent_job.assert_not_called()
+
+	@patch("press.press.doctype.site.site.Ansible")
+	def test_rotate_accepts_only_a_plain_database_user(self, ansible):
+		for db_user in ("_db1 _db2", "_db1'", "{{ _db1 }}", "_db1\n"):
+			with (
+				self.subTest(db_user=db_user),
+				patch.object(
+					Site, "fetch_info", return_value={"config": self.site_config | {"db_user": db_user}}
+				),
+				self.assertRaisesRegex(frappe.ValidationError, "database user in the site config"),
+			):
+				self.site._rotate_database_password()
+
+		ansible.assert_not_called()
 
 	@patch("press.press.doctype.site.site.Ansible")
 	def test_rotate_refuses_while_a_previous_rotation_is_pending(self, ansible):
@@ -1872,7 +1953,7 @@ class TestRotateDatabasePassword(FrappeTestCase):
 		# Patched after the job is created; inserting an Agent Job enqueues its request too
 		with patch("press.press.doctype.site.site.frappe.enqueue_doc") as enqueue_doc:
 			for rotate in (self.site.rotate_database_password, self.site._rotate_database_password):
-				with self.assertRaisesRegex(frappe.ValidationError, "password rotation is still running"):
+				with self.assertRaisesRegex(frappe.ValidationError, "password change is still running"):
 					rotate()
 
 		enqueue_doc.assert_not_called()
@@ -1907,6 +1988,80 @@ class TestRotateDatabasePassword(FrappeTestCase):
 
 		with patch("press.press.doctype.agent_job.agent_job.frappe.db.commit"):
 			newer.retry_in_place()
+
+
+class TestRotateDatabasePasswordFromDashboard(FrappeTestCase):
+	def setUp(self):
+		from press.press.doctype.press_role.test_press_role import create_permission_role
+		from press.press.doctype.press_role.test_press_role import create_user as create_press_user
+
+		self.team = create_test_team()
+		self.site = create_test_site("rotatedbpassworddashboard", team=self.team.name)
+		self.member = create_press_user(f"{frappe.generate_hash(length=8)}@example.com").name
+		self.team.append("team_members", {"user": self.member})
+		self.team.save()
+		self.role = create_permission_role(self.team.name)
+		self.role.add_user(self.member)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def act_as_new_employee(self, role: str):
+		from press.access.test_employee_consent import create_test_employee
+
+		# Without roles no team member is restricted, so only the employee check can refuse
+		self.role.delete()
+		self.member = create_test_employee(role).user
+
+	@contextmanager
+	def as_member(self, user_type: str = "Website User"):
+		frappe.set_user(self.member)
+		frappe.session.data.user_type = user_type
+		frappe.local.request = frappe._dict(method="POST", headers={"X-Press-Team": self.team.name})
+		try:
+			yield
+		finally:
+			del frappe.local.request
+			frappe.set_user("Administrator")
+
+	def site_action_names(self) -> list[str]:
+		return [action["action"] for action in frappe.get_doc("Site", self.site.name).get_actions()]
+
+	def test_restricted_member_cannot_rotate_or_see_the_action(self):
+		with self.as_member():
+			self.assertNotIn("Change database password", self.site_action_names())
+			with self.assertRaisesRegex(frappe.PermissionError, "Only team admins"):
+				frappe.get_doc("Site", self.site.name).rotate_database_password()
+
+	def test_team_admin_can_rotate_and_sees_the_action(self):
+		self.role.db_set("admin_access", 1)
+
+		with self.as_member(), patch("press.press.doctype.site.site.frappe.enqueue_doc") as enqueue_doc:
+			self.assertIn("Change database password", self.site_action_names())
+			frappe.get_doc("Site", self.site.name).rotate_database_password()
+
+		self.assertEqual(enqueue_doc.call_args.args[2], "_rotate_database_password")
+
+	def test_employee_switched_into_the_team_cannot_rotate_or_see_the_action(self):
+		self.act_as_new_employee("Press Marketplace Manager")
+
+		with self.as_member(user_type="System User"):
+			self.assertEqual(get_current_team(), self.team.name)
+			self.assertNotIn("Change database password", self.site_action_names())
+			with self.assertRaisesRegex(frappe.PermissionError, "Only team admins"):
+				frappe.get_doc("Site", self.site.name).rotate_database_password()
+
+	def test_support_engineer_can_rotate_without_being_in_the_team(self):
+		self.act_as_new_employee("Press Support Engineer")
+
+		with (
+			self.as_member(user_type="System User"),
+			patch("press.press.doctype.site.site.frappe.enqueue_doc") as enqueue_doc,
+		):
+			frappe.get_doc("Site", self.site.name).rotate_database_password()
+
+		enqueue_doc.assert_called_once()
 
 
 def create_pending_config_job(site: Site, config: dict):
