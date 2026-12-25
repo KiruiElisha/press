@@ -5,6 +5,7 @@
 	>
 		<div class="flex items-center justify-between sm:h-7">
 			<slot />
+			<slot name="actions" />
 		</div>
 	</header>
 </template>
@@ -15,5 +16,5 @@ defineProps({
 		type: Boolean,
 		default: false,
 	},
-});
+})
 </script>

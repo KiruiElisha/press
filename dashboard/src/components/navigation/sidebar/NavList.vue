@@ -88,9 +88,12 @@ const list = computed(() => {
 			icon: LucideServer,
 			route: onboardingComplete ? '/servers' : '/enable-servers',
 			isActive:
-				['New Server', 'New NERGAA Server', 'NERGAA Servers', 'NERGAA Server'].includes(
-					routeName,
-				) ||
+				[
+					'New Server',
+					'New NERGAA Server',
+					'NERGAA Servers',
+					'NERGAA Server',
+				].includes(routeName) ||
 				routeName.startsWith('Server') ||
 				routeName === 'Enable Servers',
 			disabled: enforce2FA,
@@ -101,7 +104,8 @@ const list = computed(() => {
 							icon: LucideServer,
 							route: '/servers',
 							isActive:
-								routeName.startsWith('Server') || routeName === 'Enable Servers',
+								routeName.startsWith('Server') ||
+								routeName === 'Enable Servers',
 						},
 						{
 							name: 'NERGAA Servers',
@@ -180,6 +184,18 @@ const list = computed(() => {
 					icon: LucideGlobe,
 					route: '/nergaa-admin/private-sites',
 					isActive: routeName === 'NERGAA Private Sites',
+				},
+				{
+					name: 'Controls',
+					icon: LucideSettings2,
+					route: '/nergaa-admin/controls',
+					isActive: routeName === 'NERGAA Controls',
+				},
+				{
+					name: 'Security',
+					icon: LucideLock,
+					route: '/nergaa-admin/security',
+					isActive: routeName === 'NERGAA Security',
 				},
 			],
 		},
