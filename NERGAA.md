@@ -56,7 +56,7 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
 
 10. Dashboard pages for NERGAA Cloud: NERGAA Servers (under the Servers sidebar item; `/servers/new` opens the
     NERGAA order form), customer Hot standby, Business Intelligence, Billing → NERGAA bills, and NERGAA Admin
-    (hot standby, bills, BI streams, fleet, WhatsApp, private sites). Data comes from `press.api.nergaa.*` in
+    (hot standby, bills, BI streams, fleet, WhatsApp, private sites, Controls, Security). Data comes from `press.api.nergaa.*` in
     the nergaa_cloud app.
 
 11. `dashboard/tests-e2e/tests/dashboard/site-uptime.test.ts` — "site uptime bars stay wide enough on a phone
@@ -69,6 +69,8 @@ This fork runs Nergaa Cloud (https://cloud.nergaa.cloud). Branches:
     through the URL allowlist. Frappe now matches a method by the module that defines it (48c2e6988), and that
     module doesn't exist, so customers and payment callbacks would have been refused. Only exact names from
     `override_whitelisted_methods` pass; the methods check the caller themselves.
+
+13. `dashboard/src/components/Header.vue` has an `actions` slot, which the NERGAA Admin pages use for their buttons.
 
 Fixes that still live as runtime patches in nergaa-cloud (`apps/nergaa_cloud/nergaa_cloud/press_fixes.py`) move
 here one by one; the patches check whether Press already has the fix, so both can run during the move.

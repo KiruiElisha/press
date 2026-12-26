@@ -586,6 +586,18 @@ let router = createRouter({
 			meta: { title: 'WhatsApp' },
 		},
 		{
+			path: '/nergaa-admin/controls/:resource?',
+			name: 'NERGAA Controls',
+			component: () => import('./pages/nergaa/admin/AdminControls.vue'),
+			meta: { title: 'Controls' },
+		},
+		{
+			path: '/nergaa-admin/security',
+			name: 'NERGAA Security',
+			component: () => import('./pages/nergaa/admin/AdminSecurity.vue'),
+			meta: { title: 'Security' },
+		},
+		{
 			path: '/nergaa-admin/private-sites',
 			name: 'NERGAA Private Sites',
 			component: () => import('./pages/nergaa/admin/AdminPrivateSites.vue'),

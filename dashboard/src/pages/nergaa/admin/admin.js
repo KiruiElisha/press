@@ -51,3 +51,20 @@ export function lagText(seconds) {
 	if (s < 3600) return `${Math.round(s / 60)} min`
 	return `${(s / 3600).toFixed(1)} h`
 }
+
+// A record's value as people read it.
+export function show(value, type) {
+	if (type === 'Check') return Number(value) ? 'Yes' : 'No'
+	if (value === null || value === undefined || value === '') return '—'
+	if (type === 'Datetime') return ago(value)
+	return String(value)
+}
+
+// Whether a field applies, from the conditions the server sends as data (admin_control.conditions).
+export function visible(when, values) {
+	return (when || []).every((c) => {
+		const v = values[c.field]
+		const met = c.in ? c.in.includes(String(v ?? '')) : Boolean(v) && v !== '0'
+		return c.not ? !met : met
+	})
+}
