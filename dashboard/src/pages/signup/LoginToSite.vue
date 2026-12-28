@@ -1,81 +1,77 @@
 <template>
-	<div class="flex h-screen overflow-hidden">
-		<div class="w-full overflow-auto">
-			<LoginBox
-				v-if="siteRequestDoc?.status === 'Error'"
-				title="Site creation failed"
-				:subtitle="siteRequestDoc?.domain || siteRequestDoc?.site"
-			>
-				<template v-slot:logo v-if="saasProduct">
-					<div class="flex space-x-2">
-						<img
-							class="inline-block h-[38px] w-[38px] rounded-sm"
-							:src="saasProduct?.logo"
-						/>
-					</div>
-				</template>
-				<template v-slot:default>
-					<div class="flex h-40 flex-col justify-center">
-						<div class="text-base leading-5 text-ink-gray-8">
-							<p>It looks like something went wrong!</p>
-							<p class="">
-								Contact
-								<a href="mailto:support@frappe.io" class="underline">
-									support@frappe.io
-								</a>
-								to resolve the issue
-							</p>
-						</div>
-					</div>
-				</template>
-			</LoginBox>
-			<LoginBox
-				v-else
-				title="Let's set up your site"
-				:subtitle="siteRequestDoc?.domain || siteRequestDoc?.site"
-			>
-				<template v-slot:logo v-if="saasProduct">
-					<div class="flex space-x-2">
-						<img
-							class="inline-block h-[38px] w-[38px] rounded-sm"
-							:src="saasProduct?.logo"
-						/>
-					</div>
-				</template>
-				<template v-slot:default>
-					<div class="mt-12 flex flex-col items-center justify-center">
-						<Progress
-							size="lg"
-							:value="progressCount"
-							:label="currentBuildStep"
-						/>
-						<div
-							class="flex w-full items-center space-x-2 pt-4 text-sm text-ink-gray-6"
-						>
-							<lucide-info class="h-4 w-4" />
-							<span>{{ currentHelpText }}</span>
-						</div>
-					</div>
-				</template>
-			</LoginBox>
+	<SetupLayout
+		v-if="siteRequestDoc?.status === 'Error'"
+		title="Your site wasn't created"
+		subtitle="Something went wrong on our side. Nothing was charged."
+		:logo="saasProduct?.logo"
+	>
+		<div class="flex flex-wrap gap-2">
+			<Button
+				variant="solid"
+				label="Try again"
+				:route="{ name: 'SignupSetup', params: { productId } }"
+			/>
+			<Button label="Write to support" :link="supportLink" />
 		</div>
-	</div>
+	</SetupLayout>
+	<SetupLayout
+		v-else
+		title="Creating your site"
+		:subtitle="siteRequestDoc?.domain || siteRequestDoc?.site"
+		:logo="saasProduct?.logo"
+	>
+		<Progress size="lg" :value="progressCount" />
+		<ol class="mt-6 space-y-3" aria-live="polite">
+			<li
+				v-for="(step, index) in steps"
+				:key="step"
+				class="flex items-center gap-3 text-base"
+				:class="index > currentStep ? 'text-ink-gray-5' : 'text-ink-gray-9'"
+			>
+				<lucide-check
+					v-if="index < currentStep"
+					class="h-4 w-4 text-ink-green-3"
+				/>
+				<LoadingIndicator v-else-if="index === currentStep" class="h-4 w-4" />
+				<lucide-circle v-else class="h-4 w-4 text-ink-gray-4" />
+				{{ step }}
+			</li>
+		</ol>
+		<p class="mt-8 text-p-base text-ink-gray-6">
+			The site opens by itself when it's ready. You can close this page and come
+			back: the work carries on.
+		</p>
+	</SetupLayout>
 </template>
 <script>
-import { Progress } from 'frappe-ui'
-import LoginBox from '../../components/auth/LoginBox.vue'
+import { LoadingIndicator, Progress } from 'frappe-ui'
+import SetupLayout from '../../components/onboarding/SetupLayout.vue'
+import { supportLink } from '../../utils/support'
+
+const STEPS = [
+	'Creating the site',
+	'Installing the app',
+	'Setting it up',
+	'Opening your site',
+]
 
 export default {
 	name: 'SignupLoginToSite',
 	props: ['productId'],
 	components: {
-		LoginBox,
+		LoadingIndicator,
 		Progress,
+		SetupLayout,
+	},
+	created() {
+		this.steps = STEPS
+		this.supportLink = supportLink
 	},
 	data() {
 		return {
 			product_trial_request: this.$route.query.product_trial_request,
 			progressCount: 0,
+			currentStep: 0,
 			currentBuildStep: 'Configuring your setup',
 		}
 	},
@@ -181,28 +177,21 @@ export default {
 		siteRequestDoc() {
 			return this.$resources?.siteRequest?.doc
 		},
-		currentHelpText() {
-			const defaultHelpTexts = [
-				'Find anything with the Awesome bar',
-				'All Frappe apps are open-source',
-				'You can install more apps later',
-			]
-
-			const productHelpTexts = this.saasProduct?.help_texts
-				? this.saasProduct.help_texts.map((t) => t.help_text)
-				: []
-			const helpTexts = productHelpTexts.length
-				? productHelpTexts
-				: defaultHelpTexts
-			const helpTextIndex = Math.floor(this.progressCount) % helpTexts.length
-
-			return helpTexts[helpTextIndex] || defaultHelpTexts[0]
+	},
+	watch: {
+		// Never moves back, as some of the server's steps have names we don't show
+		currentBuildStep(step) {
+			this.currentStep = Math.max(this.currentStep, this.stepIndex(step))
 		},
 	},
 	methods: {
+		stepIndex(step) {
+			if (/^(Configuring your site|Finalizing|Almost)/.test(step)) return 2
+			return step === 'Installing apps' ? 1 : 0
+		},
 		showCompleteProgress() {
 			this.progressCount = 100
-			this.currentBuildStep = 'Almost there'
+			this.currentStep = STEPS.length - 1
 		},
 		isSiteProvisioning(status) {
 			return [

@@ -9,6 +9,7 @@ import { getTeam } from '@/data/team'
 import { mobileNav, partnerRegistrationModalOpen } from '@/data/ui'
 import { renderDialog } from '@/utils/components'
 import { isMobile } from '@/utils/device'
+import { supportLink } from '@/utils/support'
 import { setTheme } from '@/utils/useTheme'
 import LucideTriangleAlert from '~icons/lucide/alert-triangle'
 import LucideBookText from '~icons/lucide/book-text'
@@ -60,10 +61,7 @@ const SwitchTeamDialog2 = defineAsyncComponent(
 )
 
 const openSupport = () => {
-	window.open(
-		'https://support.frappe.io/helpdesk/my-tickets/new?utm_source=frappe-cloud',
-		'_blank',
-	)
+	window.open(supportLink, '_blank')
 }
 
 const support = () => {

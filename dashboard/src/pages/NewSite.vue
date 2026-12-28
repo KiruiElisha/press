@@ -21,9 +21,7 @@
 		</h2>
 
 		<p class="mt-1.5 text-p-sm text-ink-gray-6">
-			<a class="underline" href="https://support.frappe.io" target="_blank">
-				Contact support
-			</a>
+			<a class="underline" :href="supportLink"> Contact support </a>
 			to increase your limit
 		</p>
 	</div>
@@ -435,6 +433,7 @@ import router from '../router'
 import { getCountry } from '../utils/country'
 import { DashboardError } from '../utils/error'
 import { validateSubdomain } from '../utils/site'
+import { supportLink } from '../utils/support'
 
 export default {
 	name: 'NewSite',
@@ -455,6 +454,7 @@ export default {
 	},
 	data() {
 		return {
+			supportLink,
 			version: null,
 			subdomain: '',
 			cluster: null,
