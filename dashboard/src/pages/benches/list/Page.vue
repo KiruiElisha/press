@@ -45,8 +45,9 @@ const applyFilter = (key: string, val: any) => {
 			>
 		</Header>
 
-		<div class="flex gap-3 items-center px-5 py-3 shrink-0">
+		<div class="flex flex-wrap gap-3 items-center px-5 py-3 shrink-0">
 			<TextInput
+				class="w-full sm:w-auto"
 				placeholder="Search bench"
 				:debounce="500"
 				@update:modelValue="v => applyFilter('title', v ? ['like', `%${v}%`] : undefined)"

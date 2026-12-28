@@ -1,6 +1,6 @@
 <template>
 	<Header class="sticky top-0 z-10 bg-surface-white">
-		<div class="w-full sm:flex sm:justify-between sm:items-center">
+		<div class="w-full gap-y-1 sm:flex sm:flex-wrap sm:justify-between sm:items-center">
 			<div class="flex items-center space-x-2">
 				<FBreadcrumbs :items="breadcrumbs" />
 				<Badge

@@ -136,12 +136,15 @@ const helpDropdownOptions = [
 
 <template>
 	<aside
-		class="relative flex md:min-h-screen p-2 gap-1 flex-col border-r transition-[width]
-    bg-surface-white  md:bg-surface-gray-1 dark:bg-transparent overflow-x-hidden"
-		:class='collapsed ? " md:w-12" : "w-full md:w-[256px]"'
+		class="flex shrink-0 md:min-h-screen p-2 gap-1 flex-col border-r transition-[width]
+    bg-surface-white  md:bg-surface-gray-1 md:dark:bg-transparent overflow-x-hidden"
+		:class="[
+			collapsed ? 'md:w-12' : 'w-full md:w-[256px]',
+			mobileNav ? 'fixed inset-0 z-[1] md:relative md:inset-auto md:z-auto' : 'relative',
+		]"
 	>
 		<div
-			class="flex gap-2 items-center border-y md:border-0 p-2 md:p-0 -m-2 md:m-0 h-[44px] md:h-auto"
+			class="flex shrink-0 gap-2 items-center border-y md:border-0 p-2 md:p-0 -m-2 md:m-0 h-[52px] md:h-auto sticky -top-2 z-[1] md:static bg-surface-white md:bg-transparent"
 		>
 			<FCLogo class="size-6 md:hidden mr-auto" />
 
@@ -177,17 +180,19 @@ const helpDropdownOptions = [
 			</Dropdown>
 
 			<button
-				class="p-2 md:hidden bg-surface-gray-2 rounded"
+				class="p-2.5 md:hidden bg-surface-gray-2 rounded"
+				:aria-label="mobileNav ? 'Close menu' : 'Open menu'"
+				:aria-expanded="mobileNav"
 				@click="mobileNav = !mobileNav"
 			>
-				<lucide-x v-if="mobileNav" class="size-3" />
-				<lucide-menu v-else class="size-3" />
+				<lucide-x v-if="mobileNav" class="size-4" />
+				<lucide-menu v-else class="size-4" />
 			</button>
 		</div>
 
 		<nav
 			class="flex-col flex-1 gap-1 md:flex py-3 md:p-0 md:mt-1"
-			:class="[mobileNav ? 'flex border-b' : 'hidden']"
+			:class="[mobileNav ? 'flex' : 'hidden']"
 		>
 			<NavList>
 				<template v-slot="{ list }">
