@@ -139,8 +139,8 @@
 		</DismissableBanner>
 
 		<div class="col-span-1 rounded-md border lg:col-span-2">
-			<div class="grid grid-cols-2 lg:flex lg:*:flex-grow">
-				<div class="border-b border-r p-5 lg:border-b-0">
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:*:flex-grow">
+				<div class="border-b p-5 sm:border-r lg:border-b-0">
 					<div class="flex h-full items-center justify-between">
 						<div>
 							<div class="text-base text-ink-gray-7">Current Plan</div>
@@ -240,7 +240,7 @@
 						</div>
 					</div>
 				</div>
-				<div class="border-r p-5">
+				<div class="border-b p-5 sm:border-b-0 sm:border-r">
 					<div
 						class="flex items-center justify-between text-base text-ink-gray-7"
 					>
@@ -685,7 +685,8 @@ export default {
 				'Database or disk usage exceeds the plan limits. Upgrade the plan or reduce usage to avoid suspension.'
 			const daysLeft = this.$site?.doc?.usage_suspension_days_left
 			if (daysLeft == null) return title
-			if (daysLeft <= 1) return `${title} The site will be suspended within one day.`
+			if (daysLeft <= 1)
+				return `${title} The site will be suspended within one day.`
 			return `${title} The site will be suspended in ${daysLeft} days.`
 		},
 		pruneLogsRoute() {

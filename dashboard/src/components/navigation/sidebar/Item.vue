@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<NavItemProps>(), {
 			:to="route"
 			:is
 			@click="onClick"
-			class="flex text-left items-center rounded w-full py-1.5 px-2 text-ink-gray-7 transition"
+			class="flex text-left items-center rounded w-full py-2.5 px-2 md:py-1.5 text-ink-gray-7 transition"
 			:class="[
       isActive
         ? 'bg-surface-gray-2 md:bg-surface-white dark:bg-surface-gray-2 text-ink-gray-8 md:shadow-sm'
@@ -35,13 +35,15 @@ const props = withDefaults(defineProps<NavItemProps>(), {
 				/>
 			</slot>
 
-			<span class="text-sm flex-1" :class="collapsedCss">{{ name }}</span>
+			<span class="text-base md:text-sm flex-1" :class="collapsedCss"
+				>{{ name }}</span
+			>
 			<slot name="suffix">
 				<Badge v-if="badge" :class="collapsedCss" :label="badge" theme="blue" />
 				<span
 					v-if="suffix"
 					:class="collapsedCss"
-					class="text-xs text-ink-gray-6"
+					class="hidden text-xs text-ink-gray-6 md:inline"
 					>{{ suffix }}
 				</span>
 			</slot>
