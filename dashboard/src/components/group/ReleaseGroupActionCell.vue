@@ -40,6 +40,7 @@ const releaseGroup = getCachedDocumentResource('Release Group', props.benchName)
 
 function getBenchActionHandler(action) {
 	const actionHandlers = {
+		'Build Updates Ahead': onToggleBuildAhead,
 		'Rename Bench': onRenameBench,
 		'Transfer Bench': onTransferBench,
 		'Cancel transfer request': onCancelTransfer,
@@ -48,6 +49,17 @@ function getBenchActionHandler(action) {
 	if (actionHandlers[action]) {
 		actionHandlers[action].call(this)
 	}
+}
+
+function onToggleBuildAhead() {
+	const enabled = !releaseGroup.doc.build_updates_ahead
+	toast.promise(releaseGroup.setBuildUpdatesAhead.submit({ enabled }), {
+		loading: 'Saving...',
+		success: enabled
+			? 'New commits will be built as they arrive'
+			: 'New commits will be built when you deploy',
+		error: 'Failed to change how updates are built',
+	})
 }
 
 function onRenameBench() {

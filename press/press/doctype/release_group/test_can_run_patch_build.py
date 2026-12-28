@@ -116,6 +116,20 @@ class TestCanRunPatchBuild(FrappeTestCase):
 		rg.save()
 		self.assertFalse(can_run_patch_build(rg.name))
 
+	def test_returns_false_when_the_first_of_two_apt_packages_changed(self):
+		rg, bench = _setup()
+		packages = [{"package_manager": "apt", "package": name} for name in ("ffmpeg", "poppler-utils")]
+		candidate = frappe.get_doc("Deploy Candidate", bench.candidate)
+		candidate.set("packages", packages)
+		candidate.save()
+		rg.set("packages", packages)
+		rg.save()
+		self.assertTrue(can_run_patch_build(rg.name))
+
+		rg.packages[0].package = "imagemagick"
+		rg.save()
+		self.assertFalse(can_run_patch_build(rg.name))
+
 	def test_returns_false_when_dependency_added(self):
 		rg, _ = _setup()
 		rg.append("dependencies", {"dependency": "WKHTMLTOPDF_VERSION", "version": "0.12.6"})

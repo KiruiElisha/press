@@ -33,6 +33,12 @@
 				title="A mandatory update is available. Please select the update to proceed."
 				type="info"
 			/>
+			<AlertBanner
+				v-if="benchDocResource.doc.updates_built_ahead"
+				class="mb-4"
+				title="These updates are already built. Select all of them to deploy without waiting for a build."
+				type="info"
+			/>
 			<!-- Update Steps -->
 			<div class="space-y-4">
 				<!-- Select Apps Step -->

@@ -196,9 +196,18 @@ class AppRelease(Document):
 	def after_insert(self):
 		self.create_release_differences()
 		frappe.enqueue_doc(self.doctype, self.name, "auto_deploy", enqueue_after_commit=True)
+		self.build_ahead()
 
 		# create a marketplace app audit for this release
 		self.create_marketplace_app_audit()
+
+	def build_ahead(self):
+		frappe.enqueue(
+			"press.press.doctype.deploy_candidate_build.build_ahead.build_updates_ahead",
+			job_id="build_updates_ahead",
+			deduplicate=True,
+			enqueue_after_commit=True,
+		)
 
 	def get_source(self) -> AppSource:
 		"""Return the `App Source` associated with this `App Release`"""

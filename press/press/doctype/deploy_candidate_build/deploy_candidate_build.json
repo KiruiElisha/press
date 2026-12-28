@@ -17,6 +17,7 @@
 		"no_push",
 		"deploy_after_build",
 		"patch_build",
+		"build_ahead",
 		"run_build",
 		"scheduled_time",
 		"deploy_on_server",
@@ -300,6 +301,14 @@
 			"fieldname": "patch_build",
 			"fieldtype": "Check",
 			"label": "Patch Build"
+		},
+		{
+			"default": "0",
+			"description": "Built before anyone deployed. A deploy of the same contents takes this image.",
+			"fieldname": "build_ahead",
+			"fieldtype": "Check",
+			"label": "Build Ahead",
+			"read_only": 1
 		}
 	],
 	"grid_page_length": 50,
@@ -322,7 +331,7 @@
 			"link_fieldname": "build"
 		}
 	],
-	"modified": "2026-11-06 21:00:00.000000",
+	"modified": "2026-12-28 12:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "Deploy Candidate Build",

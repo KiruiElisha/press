@@ -214,6 +214,7 @@ class DeployCandidateBuild(Document):
 			DeployCandidateBuildStep,
 		)
 
+		build_ahead: DF.Check
 		build_directory: DF.Data | None
 		build_duration: DF.Time | None
 		build_end: DF.Datetime | None
@@ -567,6 +568,12 @@ class DeployCandidateBuild(Document):
 		self.set_status(Status.FAILURE)
 		self._set_build_duration()
 
+		if self.build_ahead:
+			# No one is waiting for it. A deploy builds again and reports the failure.
+			if exc:
+				log_error("Build Ahead Exception", doc=self)
+			return
+
 		should_retry = self.should_build_retry(exc=exc, job=job)
 
 		if not should_retry:
@@ -593,6 +600,9 @@ class DeployCandidateBuild(Document):
 		Fail the current deploy candidate build and create a new deploy candidate build
 		with an increased `retry_count` and a scheduled time.
 		"""
+		if self.build_ahead:
+			return  # A retry deploys, and no one asked for a deploy
+
 		minutes = min(5**self.retry_count, 125)
 		scheduled_time = now() + timedelta(minutes=minutes)
 		self.set_status(Status.FAILURE)
@@ -1071,6 +1081,11 @@ class DeployCandidateBuild(Document):
 		frappe.db.commit()
 
 	def on_update(self):
+		if self.build_ahead and self.has_value_changed("status") and self.status in Status.terminal():
+			from press.press.doctype.deploy_candidate_build.build_ahead import after_build_ahead
+
+			after_build_ahead(self)
+
 		if self.status == "Running":
 			frappe.publish_realtime(
 				f"bench_deploy:{self.name}:steps",
@@ -1090,7 +1105,17 @@ class DeployCandidateBuild(Document):
 
 	def run_scheduled_build_and_deploy(self):
 		self.set_status(Status.DRAFT)
-		self.pre_build()
+		self.build_or_use_build_ahead()
+
+	def build_or_use_build_ahead(self):
+		from press.press.doctype.deploy_candidate_build.build_ahead import use_build_ahead
+
+		if use_build_ahead(self):
+			return
+		if self.patch_build:
+			self.run_patch_build()
+		else:
+			self.pre_build()
 
 	def send_patch_build_instructions(self, previous_candidate: "DeployCandidate"):
 		"""Send patch build instructions to the agent for current deploy candidate build"""
@@ -1127,7 +1152,7 @@ class DeployCandidateBuild(Document):
 
 	def _get_patch_app_updates(self, previous_candidate: DeployCandidate) -> list:
 		apps = []
-		previous_releases = {app.app: app.release for app in previous_candidate.apps}
+		previous_releases = {app.app: app.pullable_release or app.release for app in previous_candidate.apps}
 		for app in self.candidate.apps:
 			if app.release == previous_releases[app.app]:
 				continue
@@ -1235,13 +1260,9 @@ class DeployCandidateBuild(Document):
 			return
 
 	def after_insert(self):
-		if self.patch_build:
+		if self.patch_build or (self.run_build and self.status != Status.SCHEDULED.value):
 			self.set_status(Status.DRAFT)
-			self.run_patch_build()
-
-		elif self.run_build and self.status != Status.SCHEDULED.value:
-			self.set_status(Status.DRAFT)
-			self.pre_build()
+			self.build_or_use_build_ahead()
 
 	def _stop_and_fail(self):
 		"""Since we are relying on remote builder completely, we can just mark the build as

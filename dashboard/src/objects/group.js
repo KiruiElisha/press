@@ -58,6 +58,7 @@ export default {
 		removeTag: 'remove_resource_tag',
 		redeploy: 'redeploy',
 		initialDeploy: 'initial_deploy',
+		setBuildUpdatesAhead: 'set_build_updates_ahead',
 	},
 	list: {
 		route: '/groups',

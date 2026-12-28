@@ -58,6 +58,7 @@ from press.utils import (
 	log_error,
 )
 from press.utils.environment_variable import validate_environment_variable
+from press.utils.user import is_desk_user
 
 if TYPE_CHECKING:
 	from datetime import datetime
@@ -126,6 +127,7 @@ class ReleaseGroup(Document, TagHelpers):
 		apps: DF.Table[ReleaseGroupApp]
 		bench_config: DF.Code | None
 		build_server: DF.Link | None
+		build_updates_ahead: DF.Check
 		central_bench: DF.Check
 		check_dependent_apps: DF.Check
 		common_site_config: DF.Code | None
@@ -163,7 +165,7 @@ class ReleaseGroup(Document, TagHelpers):
 		version: DF.Link
 	# end: auto-generated types
 
-	dashboard_fields = ("title", "version", "apps", "team", "public", "tags")
+	dashboard_fields = ("title", "version", "apps", "team", "public", "tags", "build_updates_ahead")
 
 	# Apps and dependencies move through deploys, not through `set_value`.
 	dashboard_editable_fields = ("title",)
@@ -203,6 +205,7 @@ class ReleaseGroup(Document, TagHelpers):
 		doc.status = self.status
 		doc.actions = self.get_actions()
 		doc.are_builds_suspended = are_builds_suspended()
+		doc.updates_built_ahead = self.are_updates_built_ahead()
 		doc.eol_versions = frappe.db.get_all(
 			"Frappe Version",
 			filters={"status": "End of Life"},
@@ -238,6 +241,14 @@ class ReleaseGroup(Document, TagHelpers):
 			},
 		)
 
+	def are_updates_built_ahead(self) -> bool:
+		from press.press.doctype.deploy_candidate_build.build_ahead import get_build_of_all_updates
+
+		if not self.build_updates_ahead or not self.deploy_information().update_available:
+			return False
+		build = get_build_of_all_updates(self)
+		return bool(build) and build.status == "Success"
+
 	def get_inplace_update_failed_benches(self):
 		return frappe.db.get_all(
 			"Bench",
@@ -247,6 +258,7 @@ class ReleaseGroup(Document, TagHelpers):
 
 	def get_actions(self):
 		return [
+			*self.get_build_ahead_action(),
 			{
 				"action": "Rename Bench",
 				"description": "Rename the bench",
@@ -270,6 +282,25 @@ class ReleaseGroup(Document, TagHelpers):
 				"group": "Dangerous Actions",
 			},
 		]
+
+	def get_build_ahead_action(self) -> list[dict]:
+		"""Every push uses the shared build servers, so only staff can turn it on"""
+		if not is_desk_user():
+			return []
+		return [
+			{
+				"action": "Build Updates Ahead",
+				"description": "Build new commits as they arrive, so that a deploy of all updates takes minutes",
+				"button_label": "Turn off" if self.build_updates_ahead else "Turn on",
+				"doc_method": "set_build_updates_ahead",
+			}
+		]
+
+	@dashboard_whitelist()
+	def set_build_updates_ahead(self, enabled: bool):
+		if not is_desk_user():
+			frappe.throw("Only staff can change how updates are built", frappe.PermissionError)
+		self.db_set("build_updates_ahead", int(sbool(enabled)))
 
 	@role_guard.action()
 	def validate(self):
@@ -1426,6 +1457,7 @@ class ReleaseGroup(Document, TagHelpers):
 		query = (
 			frappe.qb.from_(DeployCandidateBuild)
 			.where(DeployCandidateBuild.group == self.name)
+			.where(DeployCandidateBuild.build_ahead == 0)
 			.select(DeployCandidateBuild.name, DeployCandidateBuild.status, DeployCandidateBuild.creation)
 			.orderby(DeployCandidateBuild.creation, order=frappe.qb.desc)
 			.limit(1)
@@ -2541,8 +2573,8 @@ def can_run_patch_build(release_group: str) -> bool:
 		and {d.dependency: d.version for d in pc.dependencies}
 		== {d.dependency: d.version for d in rg.dependencies}
 		# same apt/pip packages
-		and {p.package_manager: p.package for p in pc.packages}
-		== {p.package_manager: p.package for p in rg.packages}
+		and [(p.package_manager, p.package) for p in pc.packages]
+		== [(p.package_manager, p.package) for p in rg.packages]
 		# same environment variables
 		and {ev.key: ev.value for ev in pc.environment_variables}
 		== {ev.key: ev.value for ev in rg.environment_variables}
