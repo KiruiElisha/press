@@ -340,3 +340,46 @@ class TestBackupDownload(FrappeTestCase):
 		frappe.set_user(self.employee.user)
 		link = DatabaseServer("Database Server", server.name).get_audit_log_download_link(audit_log.name)
 		self.assertEqual(link, "https://example.com/audit.log.gz")
+
+
+class TestR2BackupFiles(FrappeTestCase):
+	def setUp(self):
+		from press.press.doctype.backup_bucket.test_backup_bucket import new_r2_bucket, set_r2_keys
+
+		# Only the R2 bucket, and Press Settings without an AWS bucket or AWS keys
+		frappe.db.delete("Backup Bucket")
+		for field in ("aws_s3_bucket", "offsite_backups_access_key_id", "remote_uploads_bucket"):
+			frappe.db.set_single_value("Press Settings", field, "")
+		set_r2_keys()
+		self.bucket = new_r2_bucket().insert(ignore_permissions=True)
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_only_the_r2_bucket_is_polled_when_press_settings_names_no_aws_bucket(self):
+		from press.press.doctype.remote_file.remote_file import poll_file_statuses
+
+		with patch("press.press.doctype.remote_file.remote_file.frappe.enqueue") as enqueue:
+			poll_file_statuses()
+
+		polled = {call.kwargs["bucket"]["name"]: call.kwargs["bucket"] for call in enqueue.call_args_list}
+		self.assertNotIn("", polled)
+		self.assertNotIn(None, polled)
+		self.assertEqual(polled[self.bucket.name]["access_key_id"], "r2-access-key")
+		self.assertEqual(polled[self.bucket.name]["endpoint_url"], self.bucket.endpoint_url)
+
+	def test_expired_backup_is_deleted_from_r2_without_aws_keys(self):
+		from press.press.doctype.remote_file.remote_file import delete_remote_backup_objects
+
+		remote_file = create_test_remote_file(file_path="site/old.sql.gz", bucket=self.bucket.name)
+		with patch("boto3.resource") as resource:
+			resource.return_value.Bucket.return_value.delete_objects.return_value = {}
+			delete_remote_backup_objects([remote_file.name])
+
+		self.assertEqual(resource.call_count, 1)
+		self.assertEqual(resource.call_args.kwargs["endpoint_url"], self.bucket.endpoint_url)
+		self.assertEqual(resource.call_args.kwargs["aws_access_key_id"], "r2-access-key")
+		resource.return_value.Bucket.return_value.delete_objects.assert_called_once_with(
+			Delete={"Objects": [{"Key": "site/old.sql.gz"}]}
+		)
+		self.assertEqual(frappe.db.get_value("Remote File", remote_file.name, "status"), "Unavailable")

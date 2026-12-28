@@ -183,3 +183,96 @@ class TestOCIBackupBucket(FrappeTestCase):
 
 		self.assertEqual(get_bucket_credentials(bucket.name), get_provider_credentials("AWS S3"))
 		self.assertNotEqual(get_bucket_credentials(bucket.name)[0], "oci-access-key")
+
+
+R2_ENDPOINT = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com"
+
+
+def set_r2_keys():
+	frappe.db.set_single_value("Press Settings", "r2_offsite_backups_access_key_id", "r2-access-key")
+	settings = frappe.get_single("Press Settings")
+	settings.r2_offsite_backups_secret_access_key = "r2-secret-key"  # pragma: allowlist secret
+	settings.flags.ignore_mandatory = True
+	settings.save(ignore_permissions=True)
+
+
+def new_r2_bucket(**values):
+	return frappe.get_doc(
+		{
+			"doctype": "Backup Bucket",
+			"bucket_name": "r2.backups.test",
+			"provider": "Cloudflare R2",
+			"region": "auto",
+			"endpoint_url": R2_ENDPOINT,
+			**values,
+		}
+	)
+
+
+class TestR2BackupBucket(FrappeTestCase):
+	def setUp(self):
+		frappe.db.set_single_value("Press Settings", "asset_store_bucket_name", "asset.store.test")
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_r2_bucket_is_rejected_until_press_settings_has_the_r2_keys(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "Set the Cloudflare R2 offsite backup keys"):
+			new_r2_bucket().insert(ignore_permissions=True)
+
+	def test_r2_bucket_with_an_endpoint_outside_cloudflare_is_rejected(self):
+		set_r2_keys()
+		for endpoint in (None, "https://s3.amazonaws.com", f"{R2_ENDPOINT}.example.com"):
+			with self.assertRaisesRegex(frappe.ValidationError, "must be https://ACCOUNT_ID.r2"):
+				new_r2_bucket(endpoint_url=endpoint).insert(ignore_permissions=True)
+
+	def test_asset_store_bucket_is_rejected_because_press_would_delete_its_files(self):
+		set_r2_keys()
+		frappe.db.set_single_value("Press Settings", "asset_store_bucket_name", "r2.backups.test")
+
+		with self.assertRaisesRegex(frappe.ValidationError, "r2.backups.test is the asset store"):
+			new_r2_bucket().insert(ignore_permissions=True)
+
+	def test_r2_bucket_with_replication_is_rejected(self):
+		set_r2_keys()
+		bucket = new_r2_bucket(
+			replication_enabled=1,
+			replication_bucket="replica",
+			replication_region="auto",
+			replication_endpoint_url=R2_ENDPOINT,
+		)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "Replication is not supported for Cloudflare R2"):
+			bucket.insert(ignore_permissions=True)
+
+	def test_agent_gets_the_r2_keys_and_endpoint_for_a_cluster_with_an_r2_bucket(self):
+		from press.agent import Agent
+
+		set_r2_keys()
+		create_generic_cluster("R2 Test", new_r2_bucket().insert(ignore_permissions=True).name)
+
+		config = Agent("agent.test")._get_offsite_backup_config("R2 Test", "path")
+
+		self.assertEqual(config["bucket"], "r2.backups.test")
+		self.assertEqual(
+			config["auth"],
+			{
+				"ACCESS_KEY": "r2-access-key",
+				"SECRET_KEY": "r2-secret-key",  # pragma: allowlist secret
+				"REGION": "auto",
+				"PROVIDER": "Cloudflare R2",
+				"ENDPOINT_URL": R2_ENDPOINT,
+			},
+		)
+
+	def test_a_backup_bucket_alone_turns_offsite_backups_on(self):
+		from press.press.doctype.press_settings.press_settings import PressSettings
+
+		frappe.db.delete("Backup Bucket")
+		for field in ("aws_s3_bucket", "offsite_backups_access_key_id"):
+			frappe.db.set_single_value("Press Settings", field, "")
+		self.assertFalse(PressSettings.is_offsite_setup())
+
+		set_r2_keys()
+		new_r2_bucket().insert(ignore_permissions=True)
+		self.assertTrue(PressSettings.is_offsite_setup())

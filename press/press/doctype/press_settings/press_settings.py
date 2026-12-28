@@ -244,6 +244,8 @@ class PressSettings(Document):
 		realtime_job_updates: DF.Check
 		redis_cache_size: DF.Int
 		region_name: DF.Data | None
+		r2_offsite_backups_access_key_id: DF.Data | None
+		r2_offsite_backups_secret_access_key: DF.Password | None
 		remote_access_key_id: DF.Data | None
 		remote_link_expiry: DF.Int
 		remote_secret_access_key: DF.Password | None
@@ -451,7 +453,7 @@ class PressSettings(Document):
 
 	@classmethod
 	def is_offsite_setup(cls):
-		return any(
+		return bool(frappe.db.count("Backup Bucket")) or any(
 			frappe.db.get_value(
 				"Press Settings",
 				"Press Settings",
