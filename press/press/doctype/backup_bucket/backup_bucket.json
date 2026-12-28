@@ -32,7 +32,7 @@
 			"in_list_view": 1,
 			"in_standard_filter": 1,
 			"label": "Provider",
-			"options": "AWS S3\nOCI",
+			"options": "AWS S3\nOCI\nCloudflare R2",
 			"reqd": 1,
 			"description": "Press uses the keys of this provider from Press Settings"
 		},
@@ -47,8 +47,8 @@
 			"fieldname": "endpoint_url",
 			"fieldtype": "Data",
 			"label": "Endpoint URL",
-			"mandatory_depends_on": "eval: doc.provider == \"OCI\"",
-			"description": "For OCI: https://<namespace>.compat.objectstorage.<region>.oraclecloud.com"
+			"mandatory_depends_on": "eval: doc.provider != \"AWS S3\"",
+			"description": "For OCI: https://<namespace>.compat.objectstorage.<region>.oraclecloud.com. For Cloudflare R2: https://<account id>.r2.cloudflarestorage.com"
 		},
 		{
 			"default": "0",
@@ -87,7 +87,7 @@
 			"link_fieldname": "backup_bucket"
 		}
 	],
-	"modified": "2026-11-26 12:00:00.000000",
+	"modified": "2026-12-28 12:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "Backup Bucket",

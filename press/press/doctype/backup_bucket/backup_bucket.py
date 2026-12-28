@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -12,7 +14,10 @@ from frappe.utils.password import get_decrypted_password
 PROVIDER_KEY_FIELDS = {
 	"AWS S3": ("offsite_backups_access_key_id", "offsite_backups_secret_access_key"),
 	"OCI": ("oci_offsite_backups_access_key_id", "oci_offsite_backups_secret_access_key"),
+	"Cloudflare R2": ("r2_offsite_backups_access_key_id", "r2_offsite_backups_secret_access_key"),
 }
+
+R2_ENDPOINT = re.compile(r"https://[0-9a-f]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com/?")
 
 
 class BackupBucket(Document):
@@ -26,7 +31,7 @@ class BackupBucket(Document):
 
 		bucket_name: DF.Data | None
 		endpoint_url: DF.Data | None
-		provider: DF.Literal["AWS S3", "OCI"]
+		provider: DF.Literal["AWS S3", "OCI", "Cloudflare R2"]
 		region: DF.Data | None
 		replication_bucket: DF.Data | None
 		replication_enabled: DF.Check
@@ -37,7 +42,12 @@ class BackupBucket(Document):
 	def validate(self):
 		if self.provider == "OCI":
 			self.validate_oci_endpoint()
-			self.validate_oci_replication()
+		elif self.provider == "Cloudflare R2":
+			self.validate_r2_endpoint()
+			self.validate_r2_bucket_is_not_the_asset_store()
+
+		if self.provider != "AWS S3":
+			self.validate_no_replication()
 			self.validate_provider_keys()
 
 	def validate_oci_endpoint(self):
@@ -48,10 +58,32 @@ class BackupBucket(Document):
 				frappe.ValidationError,
 			)
 
-	def validate_oci_replication(self):
-		# Reads from a replica use the AWS keys, so OCI buckets can't replicate yet
+	def validate_r2_endpoint(self):
+		if not R2_ENDPOINT.fullmatch(self.endpoint_url or ""):
+			frappe.throw(
+				_(
+					"Endpoint URL of a Cloudflare R2 bucket must be https://ACCOUNT_ID.r2.cloudflarestorage.com"
+				),
+				frappe.ValidationError,
+			)
+
+	def validate_r2_bucket_is_not_the_asset_store(self):
+		# Press deletes every file it doesn't know from a backup bucket
+		if self.bucket_name == frappe.db.get_single_value("Press Settings", "asset_store_bucket_name"):
+			frappe.throw(
+				_("Bucket {0} is the asset store. Backups need a bucket of their own").format(
+					self.bucket_name
+				),
+				frappe.ValidationError,
+			)
+
+	def validate_no_replication(self):
+		# Reads from a replica use the AWS keys, so other providers' buckets can't replicate yet
 		if self.replication_enabled:
-			frappe.throw(_("Replication is not supported for OCI buckets"), frappe.ValidationError)
+			frappe.throw(
+				_("Replication is not supported for {0} buckets").format(self.provider),
+				frappe.ValidationError,
+			)
 
 	def validate_provider_keys(self):
 		if not get_provider_credentials(self.provider):

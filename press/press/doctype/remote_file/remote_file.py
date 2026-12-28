@@ -76,7 +76,7 @@ def validate_files_downloadable(names: Iterable[str | None]):
 def poll_file_statuses():
 	aws_access_key = frappe.db.get_single_value("Press Settings", "offsite_backups_access_key_id")
 	aws_secret_key = get_decrypted_password(
-		"Press Settings", "Press Settings", "offsite_backups_secret_access_key"
+		"Press Settings", "Press Settings", "offsite_backups_secret_access_key", raise_exception=False
 	)
 	default_region = frappe.db.get_single_value("Press Settings", "backup_region")
 	buckets = [
@@ -91,10 +91,12 @@ def poll_file_statuses():
 			"region": default_region,
 			"access_key_id": frappe.db.get_single_value("Press Settings", "remote_access_key_id"),
 			"secret_access_key": get_decrypted_password(
-				"Press Settings", "Press Settings", "remote_secret_access_key"
+				"Press Settings", "Press Settings", "remote_secret_access_key", raise_exception=False
 			),
 		},
 	]
+	# Press Settings names neither bucket when all backups go to Backup Buckets
+	buckets = [bucket for bucket in buckets if bucket["name"]]
 
 	for b in frappe.get_all("Backup Bucket", ["bucket_name", "region", "endpoint_url"]):
 		access_key_id, secret_access_key = get_bucket_credentials(b["bucket_name"])
@@ -425,7 +427,10 @@ def delete_s3_files(buckets):
 
 	ensure_resource_deletion_allowed(_("Backups"))
 
-	for bucket_name in buckets:
+	for bucket_name, file_paths in buckets.items():
+		if not file_paths:
+			continue
+
 		row = (
 			frappe.db.get_value("Backup Bucket", bucket_name, ["endpoint_url", "region"], as_dict=True) or {}
 		)
@@ -443,7 +448,7 @@ def delete_s3_files(buckets):
 			endpoint_url=endpoint_url,
 		)
 		bucket = s3.Bucket(bucket_name)
-		for objects in chunk([{"Key": x} for x in buckets[bucket_name]], 1000):
+		for objects in chunk([{"Key": x} for x in file_paths], 1000):
 			response = bucket.delete_objects(Delete={"Objects": objects})
 			response = pprint.pformat(response)
 			frappe.get_doc(

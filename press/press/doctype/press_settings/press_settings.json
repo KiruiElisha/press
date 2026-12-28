@@ -83,6 +83,9 @@
 		"oci_offsite_backups_section",
 		"oci_offsite_backups_access_key_id",
 		"oci_offsite_backups_secret_access_key",
+		"r2_offsite_backups_section",
+		"r2_offsite_backups_access_key_id",
+		"r2_offsite_backups_secret_access_key",
 		"backups_section",
 		"backup_interval",
 		"backup_offset",
@@ -599,6 +602,22 @@
 			"fieldname": "oci_offsite_backups_secret_access_key",
 			"fieldtype": "Password",
 			"label": "OCI Secret Access Key"
+		},
+		{
+			"description": "Used for Backup Buckets with the Cloudflare R2 provider. Create an R2 API token that can only read and write that bucket: every app server gets this key.",
+			"fieldname": "r2_offsite_backups_section",
+			"fieldtype": "Section Break",
+			"label": "Cloudflare R2 Offsite Backups"
+		},
+		{
+			"fieldname": "r2_offsite_backups_access_key_id",
+			"fieldtype": "Data",
+			"label": "R2 Access Key ID"
+		},
+		{
+			"fieldname": "r2_offsite_backups_secret_access_key",
+			"fieldtype": "Password",
+			"label": "R2 Secret Access Key"
 		},
 		{
 			"fieldname": "backups_section",
@@ -2148,7 +2167,7 @@
 	],
 	"issingle": 1,
 	"links": [],
-	"modified": "2026-12-26 21:50:00.000000",
+	"modified": "2026-12-28 12:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "Press Settings",
