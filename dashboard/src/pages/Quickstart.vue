@@ -8,6 +8,7 @@ import { getActiveSites } from '@/data/sites'
 import { getTeam } from '@/data/team'
 import { getDocResource } from '@/utils/resource'
 import { openInNewTab, trialDays } from '@/utils/site'
+import { supportLink } from '@/utils/support'
 import { getToastErrorMessage } from '@/utils/toast'
 
 defineOptions({ name: 'Quickstart' })
@@ -172,21 +173,7 @@ onMounted(() => {
 			class="flex justify-center gap-2 pt-4  text-ink-gray-5"
 			:class="sites.length ? '' : 'border-t'"
 		>
-			<a
-				class="hover:text-ink-gray-8"
-				href="https://frappe.io/contact-us"
-				target="_blank"
-			>
-				Contact us
-			</a>
-			<span>·</span>
-			<a
-				class="hover:text-ink-gray-8"
-				href="https://support.frappe.io/helpdesk/my-tickets/new?utm_source=frappe-cloud"
-				target="_blank"
-			>
-				Support
-			</a>
+			<a class="hover:text-ink-gray-8" :href="supportLink"> Support </a>
 		</div>
 	</div>
 </template>

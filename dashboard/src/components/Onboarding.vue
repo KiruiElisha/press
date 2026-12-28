@@ -1,362 +1,129 @@
 <template>
-	<div class="mx-auto max-w-2xl rounded-lg border-0 px-2 sm:border sm:p-8">
-		<div class="prose prose-sm max-w-none">
-			<h1 class="text-2xl font-semibold">Welcome to NERGAA Cloud</h1>
-			<p>
-				NERGAA Cloud makes it easy to manage sites and apps like ERPNext in an
-				easy to use dashboard with powerful features like automatic backups,
-				custom domains, SSL certificates, custom apps, automatic updates and
-				more.
+	<div class="mx-auto max-w-3xl">
+		<h1 class="text-2xl font-semibold text-ink-gray-9">{{ heading }}</h1>
+		<p class="mt-2 text-p-base text-ink-gray-7">{{ subheading }}</p>
+
+		<OnboardingProgress
+			v-if="pendingSiteRequest || trialSite"
+			class="mt-6"
+			:request="pendingSiteRequest"
+			:site="trialSite"
+			:billingReady="isBillingSetupComplete"
+		/>
+
+		<section v-if="!trialSite" class="mt-8">
+			<h2 class="text-lg font-semibold text-ink-gray-9">
+				{{ pendingSiteRequest ? 'Start a different site' : 'Start a site' }}
+			</h2>
+			<p class="mt-1 text-p-base text-ink-gray-6">
+				Pick what you need first. You can add more apps to the same site later.
 			</p>
-		</div>
-		<p class="mt-6 text-base text-ink-gray-8">
-			Complete the steps below to unlock sites, benches, dedicated servers and
-			more.
+			<AppPicker class="mt-4" :limit="6" />
+		</section>
+
+		<section class="mt-10">
+			<h2 class="text-lg font-semibold text-ink-gray-9">
+				Use a server, or bring a site you have
+			</h2>
+			<ul
+				class="mt-3 divide-y divide-outline-gray-1 border-y border-outline-gray-1"
+			>
+				<li v-for="option in options" :key="option.title">
+					<router-link
+						:to="option.route"
+						class="flex items-center gap-4 rounded px-1 py-4 hover:bg-surface-gray-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-4"
+					>
+						<component
+							:is="option.icon"
+							class="h-5 w-5 shrink-0 text-ink-gray-6"
+						/>
+						<span class="min-w-0 flex-1">
+							<span class="block text-base font-medium text-ink-gray-9">
+								{{ option.title }}
+							</span>
+							<span class="mt-1 block text-p-sm text-ink-gray-6">
+								{{ option.description }}
+							</span>
+						</span>
+						<lucide-chevron-right class="h-4 w-4 shrink-0 text-ink-gray-5" />
+					</router-link>
+				</li>
+			</ul>
+		</section>
+
+		<p class="mt-6 text-p-base text-ink-gray-6">
+			Not ready yet?
+			<router-link class="text-ink-gray-9 underline" :to="{ name: 'Site List' }"
+				>Look around the dashboard</router-link
+			>
+			and come back to this page any time.
 		</p>
-		<div class="mt-6 space-y-6">
-			<div class="rounded-md">
-				<div>
-					<div class="flex items-center justify-between space-x-2">
-						<div class="flex items-center space-x-2">
-							<TextInsideCircle>1</TextInsideCircle>
-							<span class="text-base font-medium"> Account created </span>
-						</div>
-						<div
-							class="grid h-4 w-4 place-items-center rounded-full bg-green-500/90"
-						>
-							<lucide-check class="h-3 w-3 text-white" />
-						</div>
-					</div>
-				</div>
-			</div>
-			<!-- Step 2 - Create Site -->
-			<div v-if="pendingSiteRequest">
-				<div class="flex items-center justify-between space-x-2">
-					<div class="flex items-center space-x-2">
-						<TextInsideCircle>2</TextInsideCircle>
-						<span
-							class="text-base font-medium"
-							v-if="pendingSiteRequest.status == 'Error'"
-						>
-							There was an error creating your trial site for
-							{{ pendingSiteRequest.title }}
-						</span>
-						<span class="text-base font-medium" v-else>
-							Create your {{ pendingSiteRequest.title }} trial site
-						</span>
-					</div>
-				</div>
-				<div class="mt-2 pl-7" v-if="pendingSiteRequest.status == 'Error'">
-					<p class="mt-2 text-p-base text-ink-gray-8">
-						Please contact NERGAA Cloud support by clicking on the button below.
-					</p>
-					<Button class="mt-2" link="/support"> Contact Support </Button>
-				</div>
-				<div class="mt-2 pl-7" v-else>
-					<p class="mt-2 text-p-base text-ink-gray-8">
-						You can try out the {{ pendingSiteRequest.title }} app for free by
-						clicking on the button below.
-					</p>
-					<Button
-						class="mt-2"
-						:route="{
-							name: 'SignupSetup',
-							params: { productId: pendingSiteRequest.product_trial },
-							query: {
-								account_request: pendingSiteRequest.account_request,
-							},
-						}"
-					>
-						Continue
-					</Button>
-				</div>
-			</div>
-			<div v-else-if="trialSite">
-				<div class="flex items-center justify-between space-x-2">
-					<div class="flex items-center space-x-2">
-						<TextInsideCircle>2</TextInsideCircle>
-						<span class="text-base font-medium">
-							Your trial site is ready
-						</span>
-					</div>
-					<div
-						class="grid h-4 w-4 place-items-center rounded-full bg-green-500/90"
-					>
-						<lucide-check class="h-3 w-3 text-white" />
-					</div>
-				</div>
-				<div class="pl-7">
-					<div class="mt-2">
-						<a
-							class="flex items-center text-base font-medium underline"
-							:href="`https://${trialSite.host_name || trialSite.name}`"
-							target="_blank"
-						>
-							https://{{ trialSite.host_name || trialSite.name }}
-							<lucide-external-link class="ml-1 h-3.5 w-3.5 text-ink-gray-8" />
-						</a>
-					</div>
-					<p class="mt-2 text-p-base text-ink-gray-8">
-						Your trial is set to expire on
-						<span class="font-medium">
-							{{ $format.date(trialSite.trial_end_date, 'LL') }} </span
-						>. Set up billing now to ensure uninterrupted access to your site.
-					</p>
-				</div>
-			</div>
-			<div v-else class="rounded-md">
-				<div class="flex items-center space-x-2">
-					<TextInsideCircle>2</TextInsideCircle>
-					<div class="text-base font-medium">Create your first site</div>
-				</div>
-
-				<Button
-					class="ml-7 mt-4"
-					:route="{ name: 'SignupAppSelector' }"
-					variant="solid"
-				>
-					Create
-				</Button>
-			</div>
-			<!-- Step 3 - Complete Billing Setup -->
-			<div
-				class="rounded-md"
-				:class="{
-					'pointer-events-none opacity-50': !$team.doc.onboarding.site_created,
-				}"
-			>
-				<div v-if="!isBillingSetupComplete">
-					<div class="flex items-center space-x-2">
-						<TextInsideCircle>3</TextInsideCircle>
-						<span class="text-base font-medium"> Complete billing setup </span>
-					</div>
-					<div class="pl-7 mt-2" v-if="$team.doc.onboarding.site_created && trialSite">
-						<p class="text-p-base text-ink-gray-8">
-							Add your billing details and payment method to activate your
-							subscription.You won't be charged until your trial ends on
-							<span class="font-medium">
-								{{ $format.date(trialSite.trial_end_date, 'LL') }}
-							</span>
-						</p>
-						<Button class="mt-3" route="/billing"> Complete setup </Button>
-					</div>
-				</div>
-				<div v-else>
-					<div class="flex items-center justify-between space-x-2">
-						<div class="flex items-center space-x-2">
-							<TextInsideCircle>3</TextInsideCircle>
-							<span class="text-base font-medium">
-								Billing setup complete
-							</span>
-						</div>
-						<div
-							class="grid h-4 w-4 place-items-center rounded-full bg-green-500/90"
-						>
-							<lucide-check class="h-3 w-3 text-white" />
-						</div>
-					</div>
-					<div class="mt-1.5 pl-7 text-p-base text-ink-gray-8">
-						<span v-if="$team.doc.payment_mode === 'Card'">
-							Automatic billing is enabled
-						</span>
-						<span v-else-if="$team.doc.payment_mode === 'Prepaid Credits'">
-							Account balance: {{ $format.userCurrency($team.doc.balance) }}
-						</span>
-					</div>
-				</div>
-			</div>
-
-			<!-- Commented out - now using single step with redirect to billing page
-			<div
-				class="rounded-md"
-				:class="{
-					'pointer-events-none opacity-50': !$team.doc.onboarding.site_created,
-				}"
-			>
-				<div v-if="!isBillingDetailsSet">
-					<div class="flex items-center space-x-2">
-						<TextInsideCircle>3</TextInsideCircle>
-						<span class="text-base font-medium"> Update billing details </span>
-					</div>
-					<div class="pl-7" v-if="$team.doc.onboarding.site_created">
-						<UpdateBillingDetailsForm @updated="onBillingAddresUpdateSuccess" />
-					</div>
-				</div>
-				<div v-else>
-					<div class="flex items-center justify-between space-x-2">
-						<div class="flex items-center space-x-2">
-							<TextInsideCircle>3</TextInsideCircle>
-							<span class="text-base font-medium">
-								Billing address updated
-							</span>
-						</div>
-						<div
-							class="grid h-4 w-4 place-items-center rounded-full bg-green-500/90"
-						>
-							<lucide-check class="h-3 w-3 text-white" />
-						</div>
-					</div>
-				</div>
-			</div>
-			<div
-				class="rounded-md"
-				:class="{ 'pointer-events-none opacity-50': !isBillingDetailsSet }"
-			>
-				<div v-if="!$team.doc.payment_mode">
-					<div class="flex items-center space-x-2">
-						<TextInsideCircle>4</TextInsideCircle>
-						<span class="text-base font-medium"> Add a payment mode </span>
-					</div>
-
-					<div class="mt-4 pl-7" v-if="isBillingDetailsSet">
-						<div
-							class="flex w-full flex-row gap-2 rounded-md border p-1 text-p-base text-ink-gray-8"
-						>
-							<div
-								class="w-1/2 cursor-pointer rounded-sm py-1.5 text-center transition-all"
-								:class="{
-									'bg-surface-gray-2': isAutomatedBilling,
-								}"
-								@click="isAutomatedBilling = true"
-							>
-								Automated Billing
-							</div>
-							<div
-								class="w-1/2 cursor-pointer rounded-sm py-1.5 text-center transition-all"
-								:class="{
-									'bg-surface-gray-2': !isAutomatedBilling,
-								}"
-								@click="isAutomatedBilling = false"
-							>
-								Add Money
-							</div>
-						</div>
-
-						<div class="mt-2 w-full">
-							<div v-if="isAutomatedBilling">
-								<CardForm
-									@success="onAddCardSuccess"
-									:disableAddressForm="true"
-								/>
-							</div>
-							<div v-else class="mt-3">
-								<BuyPrepaidCreditsForm
-									:isOnboarding="true"
-									:minimumAmount="minimumAmount"
-									@success="onBuyCreditsSuccess"
-								/>
-							</div>
-						</div>
-					</div>
-				</div>
-				<div v-else>
-					<div class="flex items-center justify-between space-x-2">
-						<div class="flex items-center space-x-2">
-							<TextInsideCircle>4</TextInsideCircle>
-							<span
-								class="text-base font-medium"
-								v-if="$team.doc.payment_mode === 'Card'"
-							>
-								Automatic billing setup completed
-							</span>
-							<span
-								class="text-base font-medium"
-								v-if="$team.doc.payment_mode === 'Prepaid Credits'"
-							>
-								Wallet balance updated
-							</span>
-						</div>
-						<div
-							class="grid h-4 w-4 place-items-center rounded-full bg-green-500/90"
-						>
-							<lucide-check class="h-3 w-3 text-white" />
-						</div>
-					</div>
-					<div
-						class="mt-1.5 pl-7 text-p-base text-ink-gray-8"
-						v-if="$team.doc.payment_mode === 'Prepaid Credits'"
-					>
-						Account balance: {{ $format.userCurrency($team.doc.balance) }}
-					</div>
-				</div>
-			</div>
-			-->
-		</div>
 	</div>
 </template>
+
 <script>
-import { defineAsyncComponent } from 'vue';
-import TextInsideCircle from './TextInsideCircle.vue';
+import LucideCloud from '~icons/lucide/cloud'
+import LucideCopy from '~icons/lucide/copy-check'
+import LucidePlug from '~icons/lucide/plug'
+import LucideServer from '~icons/lucide/server'
+import AppPicker from './onboarding/AppPicker.vue'
+import OnboardingProgress from './onboarding/OnboardingProgress.vue'
+
+const OPTIONS = [
+	{
+		title: 'Rent a new server',
+		description: 'Your own machine, set up and looked after for you. One bill.',
+		icon: LucideServer,
+		route: { name: 'New NERGAA Server', query: { how: 'nergaa' } },
+	},
+	{
+		title: 'Create a server in your cloud account',
+		description: 'Hetzner, Servercore, DigitalOcean, Vultr or Linode.',
+		icon: LucideCloud,
+		route: { name: 'New NERGAA Server', query: { how: 'own' } },
+	},
+	{
+		title: 'Connect a server you already have',
+		description: 'Sign in to it once, or run one command on it.',
+		icon: LucidePlug,
+		route: { name: 'New NERGAA Server', query: { how: 'connect' } },
+	},
+	{
+		title: 'Keep a copy of a Frappe Cloud site here',
+		description:
+			'If the main site stops answering, your address moves to the copy.',
+		icon: LucideCopy,
+		route: { path: '/nergaa-standby', query: { add: 'frappe-cloud' } },
+	},
+]
 
 export default {
 	name: 'Onboarding',
-	emits: ['payment-mode-added'],
-	components: {
-		UpdateBillingDetailsForm: defineAsyncComponent(
-			() => import('./UpdateBillingDetailsForm.vue'),
-		),
-		CardWithDetails: defineAsyncComponent(
-			() => import('./CardWithDetails.vue'),
-		),
-		BuyPrepaidCreditsForm: defineAsyncComponent(
-			() => import('./BuyPrepaidCreditsForm.vue'),
-		),
-		OnboardingAppSelector: defineAsyncComponent(
-			() => import('./OnboardingAppSelector.vue'),
-		),
-		AlertBanner: defineAsyncComponent(() => import('./AlertBanner.vue')),
-		TextInsideCircle,
-		CardForm: defineAsyncComponent(
-			() => import('../components/billing/CardForm.vue'),
-		),
-	},
-	data() {
-		return {
-			billingInformation: {
-				cardHolderName: '',
-				country: '',
-				gstin: '',
-			},
-			isAutomatedBilling: true,
-		};
-	},
-	methods: {
-		onBuyCreditsSuccess() {
-			this.$team.reload();
-			this.$emit('payment-mode-added');
-		},
-		onAddCardSuccess() {
-			this.$team.reload();
-			this.$emit('payment-mode-added');
-		},
-		onBillingAddresUpdateSuccess() {
-			this.$team.reload();
-		},
+	components: { AppPicker, OnboardingProgress },
+	created() {
+		this.options = OPTIONS
 	},
 	computed: {
-		isBillingDetailsSet() {
-			return Boolean(this.$team.doc.billing_details?.name);
-		},
-		isBillingSetupComplete() {
-			return this.isBillingDetailsSet && Boolean(this.$team.doc.payment_mode);
-		},
-		minimumAmount() {
-			return this.$team.doc.currency == 'INR' ? 100 : 5;
-		},
 		pendingSiteRequest() {
-			return this.$team.doc.pending_site_request;
+			return this.$team.doc.pending_site_request
 		},
 		trialSite() {
-			return this.$team.doc.trial_sites?.[0];
+			return this.$team.doc.trial_sites?.[0]
+		},
+		isBillingSetupComplete() {
+			const team = this.$team.doc
+			return Boolean(team.billing_details?.name && team.payment_mode)
+		},
+		heading() {
+			if (this.pendingSiteRequest) return 'Finish setting up your site'
+			if (this.trialSite) return 'Your site is ready'
+			return 'What would you like to set up?'
+		},
+		subheading() {
+			return this.pendingSiteRequest || this.trialSite
+				? 'Pick up where you left off, or add something else.'
+				: 'Your account is ready. A trial site needs no payment details.'
 		},
 	},
-	resources: {
-		availableApps() {
-			return {
-				url: 'press.api.marketplace.get_marketplace_apps_for_onboarding',
-				auto: true,
-			};
-		},
-	},
-};
+}
 </script>

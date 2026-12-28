@@ -196,6 +196,7 @@
 <script setup>
 import { Badge, Breadcrumbs, Button } from 'frappe-ui'
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 import Header from '@/components/Header.vue'
 import { confirmDialog } from '@/utils/components'
@@ -266,5 +267,9 @@ function act(method, s, question, extra = {}) {
 	})
 }
 
-onMounted(load)
+const route = useRoute()
+onMounted(async () => {
+	await load()
+	adding.value = Boolean(fc.value && route.query.add === 'frappe-cloud')
+})
 </script>

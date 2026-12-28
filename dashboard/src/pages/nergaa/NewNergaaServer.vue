@@ -30,9 +30,9 @@
 						>
 							<div class="flex w-full items-center gap-2">
 								<component :is="k.icon" class="h-4 w-4 text-ink-gray-6" />
-								<span class="text-base font-medium text-ink-gray-9">{{
-									k.title
-								}}</span>
+								<span class="text-base font-medium text-ink-gray-9"
+									>{{ k.title }}</span
+								>
 							</div>
 							<span class="mt-1 text-sm leading-snug text-ink-gray-5">
 								{{ k.description }}
@@ -131,8 +131,9 @@
 								</div>
 								<p class="text-sm text-ink-gray-5">
 									Run it on the server as root. It works for
-									{{ command.hours }} hours. The server shows on NERGAA Servers
-									with its progress once it connects.
+									{{ command.hours }}
+									hours. The server shows on NERGAA Servers with its progress
+									once it connects.
 								</p>
 							</template>
 							<p v-else class="text-sm text-ink-gray-5">
@@ -177,12 +178,12 @@
 									'flex items-center justify-between p-3',
 								]"
 							>
-								<span class="truncate text-base font-medium text-ink-gray-9">{{
-									a.label
-								}}</span>
-								<span class="ml-2 shrink-0 text-sm text-ink-gray-5">{{
-									a.provider
-								}}</span>
+								<span class="truncate text-base font-medium text-ink-gray-9"
+									>{{ a.label }}</span
+								>
+								<span class="ml-2 shrink-0 text-sm text-ink-gray-5"
+									>{{ a.provider }}</span
+								>
 							</button>
 						</div>
 						<div
@@ -253,9 +254,9 @@
 									]"
 								>
 									<lucide-map-pin class="h-4 w-4 shrink-0 text-ink-gray-5" />
-									<span class="truncate text-base text-ink-gray-9">{{
-										r.label
-									}}</span>
+									<span class="truncate text-base text-ink-gray-9"
+										>{{ r.label }}</span
+									>
 								</button>
 							</div>
 						</section>
@@ -266,9 +267,10 @@
 									Size
 								</h2>
 								<span v-if="minimum" class="text-sm text-ink-gray-5">
-									{{ role === "database" ? "A database" : "An app" }} server
-									needs at least {{ minimum.vcpu }} vCPUs and
-									{{ minimum.ram_gb }} GB of memory
+									{{ role === "database" ? "A database" : "An app" }}
+									server needs at least {{ minimum.vcpu }} vCPUs and
+									{{ minimum.ram_gb }}
+									GB of memory
 								</span>
 							</div>
 							<div v-if="sizesLoading" class="mt-2 space-y-2">
@@ -299,8 +301,8 @@
 										<span
 											class="truncate text-base font-medium text-ink-gray-9"
 										>
-											{{ s.vcpu }} vCPU · {{ s.ram_gb }} GB · {{ s.disk_gb }} GB
-											disk
+											{{ s.vcpu }}
+											vCPU · {{ s.ram_gb }} GB · {{ s.disk_gb }} GB disk
 										</span>
 										<Badge
 											v-if="s.id === suggested"
@@ -315,12 +317,10 @@
 									</div>
 									<div class="ml-3 shrink-0 text-right">
 										<span class="text-base font-medium text-ink-gray-9"
-											>{{ kind === "own" && s.provider_usd ? "about " : "" }}${{
-												money(
+											>{{ kind === "own" && s.provider_usd ? "about " : "" }}${{ money(
 													s.price_usd +
 														(kind === "own" ? s.provider_usd || 0 : 0),
-												)
-											}}</span
+												) }}</span
 										>
 										<span class="text-sm text-ink-gray-5">/mo</span>
 										<div
@@ -396,9 +396,9 @@
 					/>
 					<div class="space-y-1 border-t border-outline-gray-2 pt-4">
 						<div class="flex justify-between text-base text-ink-gray-7">
-							<span>{{
-								kind === "own" ? `Server, billed by ${providerName}` : "Server"
-							}}</span>
+							<span
+								>{{ kind === "own" ? `Server, billed by ${providerName}` : "Server" }}</span
+							>
 							<span v-if="kind !== 'own'"
 								>${{ money(picked.hosting_usd) }}</span
 							>
@@ -411,14 +411,14 @@
 							v-if="kind === 'own' && picked.provider_price"
 							class="text-right text-sm text-ink-gray-5"
 						>
-							{{ providerPriceText }} a month at {{ providerName }}'s rates
+							{{ providerPriceText }}
+							a month at {{ providerName }}'s rates
 						</div>
 						<div class="flex justify-between text-base text-ink-gray-7">
-							<span>{{
-								kind === "own"
+							<span
+								>{{ kind === "own"
 									? "Management, billed by NERGAA Cloud"
-									: "Management"
-							}}</span
+									: "Management" }}</span
 							><span>${{ money(picked.management_usd) }}</span>
 						</div>
 						<div
@@ -426,9 +426,7 @@
 						>
 							<span>Total per month</span
 							><span
-								>{{ kind === "own" ? "about " : "" }}${{
-									money(totalUsd)
-								}}</span
+								>{{ kind === "own" ? "about " : "" }}${{ money(totalUsd) }}</span
 							>
 						</div>
 						<div
@@ -443,8 +441,9 @@
 					</div>
 					<p class="text-sm leading-snug text-ink-gray-5">
 						<template v-if="kind === 'own'">
-							{{ providerName }} bills you for the server directly, and NERGAA
-							Cloud bills ${{ money(picked.management_usd) }} for managing it.
+							{{ providerName }}
+							bills you for the server directly, and NERGAA Cloud bills ${{ money(picked.management_usd) }}
+							for managing it.
 						</template>
 						<template v-else>
 							One bill from NERGAA Cloud covers the server and its management.
@@ -481,207 +480,209 @@ import {
 	ErrorMessage,
 	FormControl,
 	TabButtons,
-} from "frappe-ui";
-import { computed, h, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
-import { toast } from "vue-sonner";
-import Header from "@/components/Header.vue";
-import LucideCloud from "~icons/lucide/cloud";
-import LucidePlug from "~icons/lucide/plug";
-import LucideServer from "~icons/lucide/server";
-import AddCloudAccountDialog from "./AddCloudAccountDialog.vue";
-import PayBillDialog from "./PayBillDialog.vue";
-import RateCredit from "./RateCredit.vue";
-import { cached, call, errorText, kesText, loadPage, money, page } from "./api";
+} from 'frappe-ui'
+import { computed, h, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
+import Header from '@/components/Header.vue'
+import LucideCloud from '~icons/lucide/cloud'
+import LucidePlug from '~icons/lucide/plug'
+import LucideServer from '~icons/lucide/server'
+import AddCloudAccountDialog from './AddCloudAccountDialog.vue'
+import { cached, call, errorText, kesText, loadPage, money, page } from './api'
+import PayBillDialog from './PayBillDialog.vue'
+import RateCredit from './RateCredit.vue'
 
 const Row = (props) =>
-	h("div", { class: "flex flex-col space-y-1" }, [
-		h("div", { class: "text-base text-ink-gray-7" }, props.label),
-		h("div", { class: "text-base font-medium" }, props.value || "—"),
-	]);
-Row.props = ["label", "value"];
+	h('div', { class: 'flex flex-col space-y-1' }, [
+		h('div', { class: 'text-base text-ink-gray-7' }, props.label),
+		h('div', { class: 'text-base font-medium' }, props.value || '—'),
+	])
+Row.props = ['label', 'value']
 
-const router = useRouter();
+const router = useRouter()
 const card = (on) => [
 	on
-		? "border-outline-gray-5 ring-1 ring-outline-gray-5 bg-surface-white"
-		: "border-outline-gray-3 bg-surface-white hover:bg-surface-gray-1",
-	"w-full rounded-md border text-left transition-colors",
-];
+		? 'border-outline-gray-5 ring-1 ring-outline-gray-5 bg-surface-white'
+		: 'border-outline-gray-3 bg-surface-white hover:bg-surface-gray-1',
+	'w-full rounded-md border text-left transition-colors',
+]
 
 const kinds = [
 	{
-		value: "nergaa",
-		title: "NERGAA server",
-		description: "We rent it for you. One bill, no provider account needed.",
+		value: 'nergaa',
+		title: 'NERGAA server',
+		description: 'We rent it for you. One bill, no provider account needed.',
 		icon: LucideServer,
 	},
 	{
-		value: "own",
-		title: "Your cloud account",
-		description: "Made in your Hetzner, Servercore or other account.",
+		value: 'own',
+		title: 'Your cloud account',
+		description: 'Made in your Hetzner, Servercore or other account.',
 		icon: LucideCloud,
 	},
 	{
-		value: "connect",
-		title: "Any other server",
+		value: 'connect',
+		title: 'Any other server',
 		description:
-			"A machine you already have: sign in to it, or run one command.",
+			'A machine you already have: sign in to it, or run one command.',
 		icon: LucidePlug,
 	},
-];
+]
 const roles = [
 	{
-		value: "app",
-		title: "Application",
-		description: "Runs your benches and sites",
+		value: 'app',
+		title: 'Application',
+		description: 'Runs your benches and sites',
 	},
 	{
-		value: "database",
-		title: "Database",
-		description: "Runs MariaDB for an app server",
+		value: 'database',
+		title: 'Database',
+		description: 'Runs MariaDB for an app server',
 	},
-];
+]
 
-const kind = ref("nergaa");
-const account = ref(null);
-const role = ref("app");
-const regions = ref([]);
-const regionsLoading = ref(false);
-const region = ref(null);
-const sizes = ref([]);
-const sizesLoading = ref(false);
-const size = ref(null);
-const suggested = ref(null);
-const minimum = ref(null);
-const firstMonthNote = ref("");
-const showSmall = ref(false);
-const working = ref(false);
-const error = ref("");
-const payBill = ref(null);
-const addingAccount = ref(false);
-const command = ref(null);
-const copied = ref(false);
-const connectHow = ref("signin");
+// a link can open the page on one way of adding a server
+const asked = kinds.find((k) => k.value === useRoute().query.how)?.value
+const kind = ref(asked || 'nergaa')
+const account = ref(null)
+const role = ref('app')
+const regions = ref([])
+const regionsLoading = ref(false)
+const region = ref(null)
+const sizes = ref([])
+const sizesLoading = ref(false)
+const size = ref(null)
+const suggested = ref(null)
+const minimum = ref(null)
+const firstMonthNote = ref('')
+const showSmall = ref(false)
+const working = ref(false)
+const error = ref('')
+const payBill = ref(null)
+const addingAccount = ref(false)
+const command = ref(null)
+const copied = ref(false)
+const connectHow = ref('signin')
 const login = ref({
-	public_ip: "",
+	public_ip: '',
 	ssh_port: 22,
-	ssh_user: "root",
-	password: "",
-});
+	ssh_user: 'root',
+	password: '',
+})
 
 const accounts = computed(() => {
-	const o = page.options;
-	if (!o) return [];
-	return kind.value === "nergaa" ? o.nergaa : o.own.filter((a) => a.enabled);
-});
-const picked = computed(() => sizes.value.find((s) => s.id === size.value));
+	const o = page.options
+	if (!o) return []
+	return kind.value === 'nergaa' ? o.nergaa : o.own.filter((a) => a.enabled)
+})
+const picked = computed(() => sizes.value.find((s) => s.id === size.value))
 const visibleSizes = computed(() =>
 	showSmall.value ? sizes.value : sizes.value.filter((s) => s.enough),
-);
+)
 const hiddenSizes = computed(
 	() => sizes.value.length - visibleSizes.value.length,
-);
+)
 const roleTitle = computed(
 	() => roles.find((r) => r.value === role.value)?.title,
-);
+)
 const accountLabel = computed(
 	() => accounts.value.find((a) => a.id === account.value)?.label,
-);
+)
 const providerName = computed(
 	() =>
 		accounts.value.find((a) => a.id === account.value)?.provider ||
-		"your provider",
-);
+		'your provider',
+)
 // on your own cloud account the provider bills the server; NERGAA Cloud bills the management
 const totalUsd = computed(() =>
 	picked.value
 		? picked.value.price_usd +
-			(kind.value === "own" ? picked.value.provider_usd || 0 : 0)
+			(kind.value === 'own' ? picked.value.provider_usd || 0 : 0)
 		: 0,
-);
+)
 const providerPriceText = computed(() => {
-	const p = picked.value;
-	if (!p?.provider_price) return "";
+	const p = picked.value
+	if (!p?.provider_price) return ''
 	const n = Number(p.provider_price).toLocaleString(undefined, {
 		maximumFractionDigits: 2,
-	});
-	return `${p.provider_currency} ${n}`;
-});
+	})
+	return `${p.provider_currency} ${n}`
+})
 const regionLabel = computed(
 	() => regions.value.find((r) => r.id === region.value)?.label,
-);
+)
 const billingNote = computed(() => {
-	const o = page.options;
-	if (!o?.billing_enabled) return "";
-	return o.billing_mode === "In advance"
+	const o = page.options
+	if (!o?.billing_enabled) return ''
+	return o.billing_mode === 'In advance'
 		? `Billed at the start of each month. ${firstMonthNote.value}`
-		: "Billed each month for the days used.";
-});
+		: 'Billed each month for the days used.'
+})
 
 onMounted(() => {
-	const ready = page.options ? Promise.resolve() : loadPage();
+	const ready = page.options ? Promise.resolve() : loadPage()
 	ready.then(() => {
-		if (!page.options) return;
-		if (!page.options.nergaa.length)
-			kind.value = page.options.own.some((a) => a.enabled) ? "own" : "connect";
-		pickFirstAccount();
-	});
-});
+		if (!page.options) return
+		if (!asked && !page.options.nergaa.length)
+			kind.value = page.options.own.some((a) => a.enabled) ? 'own' : 'connect'
+		pickFirstAccount()
+	})
+})
 
 function setKind(k) {
-	if (kind.value === k) return;
-	kind.value = k;
-	error.value = "";
-	resetFrom("account");
-	if (k !== "connect") pickFirstAccount();
+	if (kind.value === k) return
+	kind.value = k
+	error.value = ''
+	resetFrom('account')
+	if (k !== 'connect') pickFirstAccount()
 }
 function pickFirstAccount() {
-	if (accounts.value.length) setAccount(accounts.value[0].id);
+	if (accounts.value.length) setAccount(accounts.value[0].id)
 }
 function resetFrom(step) {
-	if (step === "account") account.value = null;
-	if (["account"].includes(step)) {
-		regions.value = [];
-		region.value = null;
+	if (step === 'account') account.value = null
+	if (['account'].includes(step)) {
+		regions.value = []
+		region.value = null
 	}
-	sizes.value = [];
-	size.value = null;
-	showSmall.value = false;
+	sizes.value = []
+	size.value = null
+	showSmall.value = false
 }
 function setAccount(id) {
-	if (account.value === id) return;
-	resetFrom("account");
-	account.value = id;
-	regionsLoading.value = true;
-	cached(`regions:${id}`, () => call("servers_regions", { account: id }))
+	if (account.value === id) return
+	resetFrom('account')
+	account.value = id
+	regionsLoading.value = true
+	cached(`regions:${id}`, () => call('servers_regions', { account: id }))
 		.then((list) => {
-			if (account.value !== id) return;
-			regions.value = list;
-			const want = accounts.value.find((a) => a.id === id)?.region;
+			if (account.value !== id) return
+			regions.value = list
+			const want = accounts.value.find((a) => a.id === id)?.region
 			const first =
-				list.find((r) => r.id === want) || (list.length === 1 ? list[0] : null);
-			if (first) setRegion(first.id);
+				list.find((r) => r.id === want) || (list.length === 1 ? list[0] : null)
+			if (first) setRegion(first.id)
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (regionsLoading.value = false));
+		.finally(() => (regionsLoading.value = false))
 }
 function setRole(r) {
-	role.value = r;
-	if (region.value) loadSizes();
+	role.value = r
+	if (region.value) loadSizes()
 }
 function setRegion(id) {
-	region.value = id;
-	loadSizes();
+	region.value = id
+	loadSizes()
 }
 function loadSizes() {
-	const key = `sizes:${account.value}:${region.value}:${role.value}`;
-	const want = key;
-	sizesLoading.value = true;
-	size.value = null;
-	showSmall.value = false;
+	const key = `sizes:${account.value}:${region.value}:${role.value}`
+	const want = key
+	sizesLoading.value = true
+	size.value = null
+	showSmall.value = false
 	cached(key, () =>
-		call("servers_sizes", {
+		call('servers_sizes', {
 			account: account.value,
 			region: region.value,
 			role: role.value,
@@ -689,86 +690,86 @@ function loadSizes() {
 	)
 		.then((d) => {
 			if (want !== `sizes:${account.value}:${region.value}:${role.value}`)
-				return;
-			sizes.value = d.sizes;
-			suggested.value = d.suggested;
-			minimum.value = d.minimum;
-			firstMonthNote.value = d.first_month_note || "";
-			size.value = d.suggested || null;
-			if (!d.sizes.some((s) => s.enough)) showSmall.value = true;
+				return
+			sizes.value = d.sizes
+			suggested.value = d.suggested
+			minimum.value = d.minimum
+			firstMonthNote.value = d.first_month_note || ''
+			size.value = d.suggested || null
+			if (!d.sizes.some((s) => s.enough)) showSmall.value = true
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (sizesLoading.value = false));
+		.finally(() => (sizesLoading.value = false))
 }
 
 function order() {
-	if (!picked.value) return;
-	working.value = true;
-	error.value = "";
-	call("servers_order", {
+	if (!picked.value) return
+	working.value = true
+	error.value = ''
+	call('servers_order', {
 		account: account.value,
 		region: region.value,
 		size: picked.value.id,
 		role: role.value,
 	})
 		.then((r) => {
-			loadPage();
+			loadPage()
 			if (r.started) {
-				toast.success("Your server is being made.");
-				router.push({ name: "NERGAA Servers" });
-				return;
+				toast.success('Your server is being made.')
+				router.push({ name: 'NERGAA Servers' })
+				return
 			}
 			payBill.value = {
 				bill: r.bill,
 				total: r.total,
 				role: role.value,
 				size_label: `${picked.value.vcpu} vCPU, ${picked.value.ram_gb} GB`,
-			};
+			}
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (working.value = false));
+		.finally(() => (working.value = false))
 }
 
 function done() {
-	payBill.value = null;
-	loadPage();
-	router.push({ name: "NERGAA Servers" });
+	payBill.value = null
+	loadPage()
+	router.push({ name: 'NERGAA Servers' })
 }
 
 function connect() {
-	working.value = true;
-	error.value = "";
-	call("own_server_connect", { role: role.value })
+	working.value = true
+	error.value = ''
+	call('own_server_connect', { role: role.value })
 		.then((r) => {
-			command.value = r;
-			copied.value = false;
-			loadPage();
+			command.value = r
+			copied.value = false
+			loadPage()
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (working.value = false));
+		.finally(() => (working.value = false))
 }
 function signIn() {
-	working.value = true;
-	error.value = "";
-	call("own_server_add", { ...login.value, role: role.value })
+	working.value = true
+	error.value = ''
+	call('own_server_add', { ...login.value, role: role.value })
 		.then((r) => {
-			login.value.password = "";
-			loadPage();
-			router.push({ name: "NERGAA Server", params: { name: r.server } });
+			login.value.password = ''
+			loadPage()
+			router.push({ name: 'NERGAA Server', params: { name: r.server } })
 		})
 		.catch((e) => (error.value = errorText(e)))
-		.finally(() => (working.value = false));
+		.finally(() => (working.value = false))
 }
 function copy() {
 	navigator.clipboard
 		.writeText(command.value.command)
-		.then(() => (copied.value = true));
+		.then(() => (copied.value = true))
 }
 
 function onAccountAdded(r) {
 	loadPage().then(() => {
-		kind.value = "own";
-		setAccount(r.id);
-	});
+		kind.value = 'own'
+		setAccount(r.id)
+	})
 }
 </script>
