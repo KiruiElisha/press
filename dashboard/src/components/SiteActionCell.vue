@@ -11,7 +11,7 @@
 		>
 			<p
 				:class="
-					group === 'Dangerous Actions' ? 'text-red-600' : 'text-ink-gray-8'
+					redGroups.includes(group) ? 'text-red-600' : 'text-ink-gray-8'
 				"
 			>
 				{{ props.buttonLabel }}
@@ -39,6 +39,8 @@ const props = defineProps({
 	buttonLabel: { type: String, required: true },
 	group: { type: String, required: false },
 })
+
+const redGroups = ['Security Actions', 'Dangerous Actions']
 
 const site = getCachedDocumentResource('Site', props.siteName)
 const route = useRoute()
@@ -76,6 +78,9 @@ function getSiteActionHandler(action) {
 		'Prune old logs': defineAsyncComponent(
 			() => import('./site/PruneLogsDialog.vue'),
 		),
+		'Reset all user passwords': defineAsyncComponent(
+			() => import('./site/ResetUserPasswordsDialog.vue'),
+		),
 		'Change encryption key': defineAsyncComponent(
 			() => import('./site/ChangeEncryptionKeyDialog.vue'),
 		),
@@ -105,6 +110,7 @@ function getSiteActionHandler(action) {
 		'Transfer site': onTransferSite,
 		'Cancel transfer request': onCancelTransfer,
 		'Reset site': onSiteReset,
+		'Require two-factor login': onRequireTwoFactorLogin,
 		'Change database password': onRotateDatabasePassword,
 		'Clear cache': onClearCache,
 		'Schedule backup': onScheduleBackup,
@@ -232,6 +238,69 @@ function onSiteReset() {
 					throw new Error('Site name does not match.')
 				}
 				return site.reinstall.submit().then(hide)
+			},
+		},
+	})
+}
+
+function onRequireTwoFactorLogin() {
+	const administratorIsSkipped = [
+		'Version 12',
+		'Version 13',
+		'Version 14',
+	].includes(site.doc.version)
+	const administrator = administratorIsSkipped
+		? "Administrator won't be asked for a code on this version of Frappe."
+		: 'Administrator also needs a code, but often has no working email address. You can always click <b>Login As Administrator</b> here in the dashboard instead.'
+
+	return confirmDialog({
+		title: 'Require Two-Factor Login',
+		message: `
+            To log in to your site, people will need a code from an authenticator app as well as their password. A stolen password is then not enough.
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+                <li>The first time they log in, your site emails them the steps to set up the app. Check the email addresses in your user list first, because people with a wrong address can't log in.</li>
+                <li>Anyone who set up an app for this site before needs to set it up again.</li>
+                <li>${administrator}</li>
+                <li>People who are already logged in are asked for a code the next time they log in.</li>
+                <li>API keys and social login keep working without a code.</li>
+                <li>You can turn this off in <b>System Settings</b> on your site.</li>
+            </ul>
+        `,
+		fields: [
+			{
+				label: 'Who needs a code?',
+				fieldname: 'who',
+				type: 'select',
+				options: [
+					{ label: 'Only System Managers', value: 'system-managers' },
+					{
+						label: 'Everyone who logs in, including website users',
+						value: 'everyone',
+					},
+				],
+				default: 'system-managers',
+			},
+			{
+				label: 'Please type the site name to confirm.',
+				fieldname: 'confirmSiteName',
+			},
+		],
+		primaryAction: {
+			label: 'Turn on',
+			variant: 'solid',
+			theme: 'red',
+			onClick: ({ hide, values }) => {
+				if (values.confirmSiteName !== site.doc.name) {
+					throw new Error('Site name does not match.')
+				}
+				return site.requireTwoFactorLogin
+					.submit({ everyone: values.who === 'everyone' })
+					.then(() => {
+						hide()
+						toast.success(
+							'Two-factor login is on. It can take a minute before your site asks for codes.',
+						)
+					})
 			},
 		},
 	})

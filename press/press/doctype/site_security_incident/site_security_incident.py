@@ -78,7 +78,10 @@ class SiteSecurityIncident(Document):
 		encryption_key_rotated: DF.Literal["Pending", "Completed", "Not Required"]
 		evidence: DF.SmallText | None
 		first_seen: DF.Datetime | None
+		high_priority: DF.Check
+		is_partner_site: DF.Check
 		last_seen: DF.Datetime | None
+		monthly_subscription_amount: DF.Currency
 		notes: DF.TextEditor | None
 		notified_on: DF.Date | None
 		scripts_disabled: DF.Literal["Pending", "Completed", "Not Required"]
@@ -86,15 +89,19 @@ class SiteSecurityIncident(Document):
 		site: DF.Link
 		site_credentials_updated: DF.Literal["Pending", "Completed", "Not Required"]
 		site_reviewed: DF.Literal["Pending", "Completed", "Not Required"]
-		status: DF.Literal[
-			"Uncommunicated", "Awaiting Customer Acknowledgement", "Awaiting Our Acknowledgement", "Closed"
-		]
+		status: DF.Literal["Uncommunicated", "Communication Sent", "Awaiting Our Acknowledgement", "Closed"]
 		status_changed_on: DF.Datetime | None
+		subscription_currency: DF.Link | None
 		team: DF.Link | None
 		third_party_credentials_revoked: DF.Literal["Pending", "Completed", "Not Required"]
 		third_party_usage_reviewed: DF.Literal["Pending", "Completed", "Not Required"]
 		user_passwords_changed: DF.Literal["Pending", "Completed", "Not Required"]
 	# end: auto-generated types
+
+	def before_insert(self):
+		team = self.team or frappe.db.get_value("Site", self.site, "team")
+		self.is_partner_site = is_partner_team(team)
+		self.subscription_currency, self.monthly_subscription_amount = get_monthly_subscription(team)
 
 	def validate(self):
 		self.validate_seen_window()
@@ -197,6 +204,26 @@ class SiteSecurityIncident(Document):
 		return f"{host_name} ({self.site})" if host_name and host_name != self.site else self.site
 
 
+def get_monthly_subscription(team: str | None) -> tuple[str | None, float]:
+	"""The team's currency and the monthly price of its paid plans, as Troubleshoot's usage limit counts them."""
+	from press.press.doctype.troubleshoot_conversation.usage_limit import paid_plans_price
+
+	if not team:
+		return None, 0
+	currency = frappe.db.get_value("Team", team, "currency")
+	return currency, paid_plans_price(team, currency)
+
+
+def is_partner_team(team: str | None) -> bool:
+	"""A partner's own team, or a customer team linked to a partner."""
+	if not team:
+		return False
+	erpnext_partner, partner_email = frappe.db.get_value(
+		"Team", team, ["erpnext_partner", "partner_email"]
+	) or (0, None)
+	return bool(erpnext_partner or partner_email)
+
+
 def format_seen_times(times: list) -> str | None:
 	"""For example "23 Dec, 10:10 and 10:20; 24 Dec, 00:05"."""
 	days: dict = {}
@@ -226,8 +253,9 @@ def tidy_markdown(text: str) -> str:
 def markdown_to_email_html(message: str) -> str:
 	import markdown2  # type: ignore[import-not-found]
 
-	# A single newline is a line break, as in plain text; underscores in words are not italics.
-	content = markdown2.markdown(message, extras={"breaks": {"on_newline": True}, "code-friendly": None})
+	# A single newline is a line break; underscores in words are not italics.
+	# break-on-newline, not breaks: the markdown2 on prod (2.4.10) ignores the breaks extra.
+	content = markdown2.markdown(message, extras={"break-on-newline": True, "code-friendly": None})
 	for pattern, replacement in EMAIL_STYLES:
 		content = pattern.sub(replacement, content)
 	return frappe.render_template(EMAIL_LAYOUT, {"content": content})
