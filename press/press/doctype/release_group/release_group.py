@@ -247,7 +247,7 @@ class ReleaseGroup(Document, TagHelpers):
 		if not self.build_updates_ahead or not self.deploy_information().update_available:
 			return False
 		build = get_build_of_all_updates(self)
-		return bool(build) and build.status == "Success"
+		return build is not None and build.status == "Success"
 
 	def get_inplace_update_failed_benches(self):
 		return frappe.db.get_all(

@@ -121,6 +121,14 @@ class TestBuildAhead(FrappeTestCase):
 			["registry/bench:ahead"], reference_doctype=build.doctype, reference_name=build.name
 		)
 
+	def test_dashboard_says_updates_are_built_only_until_the_next_push(self, pre_build, patch_build, pull):
+		self.assertFalse(self.reload_group().are_updates_built_ahead())
+		self.build_ahead()
+		self.assertTrue(self.reload_group().are_updates_built_ahead())
+
+		self.push_commit()
+		self.assertFalse(self.reload_group().are_updates_built_ahead())
+
 	def test_deploy_of_the_same_updates_takes_the_image_without_building(self, pre_build, patch_build, pull):
 		self.build_ahead()
 		pre_build.reset_mock()
