@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import get_system_timezone
 from frappe.utils.data import add_to_date, now_datetime
 
 from press.access.staff_roles import needs_staff_role
@@ -266,7 +267,9 @@ class ProductTrialRequest(Document):
 					"Account Request", {"email": team_user.email}, "geo_location"
 				)
 
-			timezone = frappe.parse_json(account_request_geo_data or {}).get("timezone", "Asia/Kolkata")
+			timezone = (
+				frappe.parse_json(account_request_geo_data or {}).get("timezone") or get_system_timezone()
+			)
 
 			return json.dumps(
 				{

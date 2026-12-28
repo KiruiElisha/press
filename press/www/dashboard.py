@@ -3,6 +3,7 @@
 
 
 import frappe
+from frappe.utils import get_system_timezone
 from frappe.utils.caching import redis_cache
 
 from press.account_deletion.schedule import get_deletion_date
@@ -48,6 +49,7 @@ def get_boot():
 		pulse_telemetry=pulse_boot_config(team=default_team),
 		press_site_name=frappe.conf.site,
 		site_name=frappe.local.site,
+		system_timezone=get_system_timezone(),
 		default_team=default_team,
 		# A child team of a partner is not found as a disabled account, but its owner can restore it
 		account_disabled=bool(get_disabled_team_of_user(frappe.session.user) or deletion_date),

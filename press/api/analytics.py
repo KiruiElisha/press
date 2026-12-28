@@ -1241,7 +1241,7 @@ def get_uptime(site: str, timezone: str, start: datetime, end: datetime, timegra
 		buckets.append(
 			frappe._dict(
 				{
-					"date": convert_utc_to_timezone(datetime.fromtimestamp(timestamp), timezone),
+					"date": datetime.fromtimestamp(timestamp, tz=pytz_timezone(timezone)),
 					"value": float(value),
 				}
 			)
