@@ -31,8 +31,8 @@
 						<div class="mb-4 text-base">
 							<p>
 								The site <b>{{ $site.doc.host_name }}</b> will be moved to
-								<b>{{ selectedReleaseGroupTitle || 'selected bench' }}</b> bench
-								for upgrade to {{ nextVersion }}.
+								<b>{{ selectedReleaseGroupTitle || 'selected bench' }}</b>
+								bench for upgrade to {{ nextVersion }}.
 							</p>
 						</div>
 						<FormControl
@@ -45,7 +45,7 @@
 						/>
 						<div class="my-4">
 							<span class="text-xs text-ink-gray-5 mb-2"
-								>Schedule Time in IST</span
+								>Schedule time (your local time)</span
 							>
 							<DateTimePicker v-model="targetDateTime" />
 						</div>
@@ -75,8 +75,8 @@
 						/>
 						<p class="text-sm text-ink-gray-7">
 							These apps use a public source, such as a Marketplace app, that
-							has no release for {{ nextVersion }} yet. To upgrade now, open the bench
-							group, and change the source of each app to your own GitHub
+							has no release for {{ nextVersion }} yet. To upgrade now, open the
+							bench group, and change the source of each app to your own GitHub
 							repository with a branch for {{ nextVersion }}. Or wait for a
 							release of the app for {{ nextVersion }}.
 						</p>
@@ -134,11 +134,9 @@
 													:loading="loadingBranches[app.app]"
 													@click="fetchAppBranches(app)"
 												>
-													{{
-														loadingBranches[app.app]
+													{{ loadingBranches[app.app]
 															? 'Loading...'
-															: 'Fetch Branches'
-													}}
+															: 'Fetch Branches' }}
 												</Button>
 												<FormControl
 													v-else
@@ -189,11 +187,9 @@
 													:loading="loadingBranches[app.app]"
 													@click="fetchAppBranches(app)"
 												>
-													{{
-														loadingBranches[app.app]
+													{{ loadingBranches[app.app]
 															? 'Loading...'
-															: 'Fetch Branches'
-													}}
+															: 'Fetch Branches' }}
 												</Button>
 												<FormControl
 													v-else
@@ -226,7 +222,7 @@
 						/>
 						<div class="my-4">
 							<span class="text-xs text-ink-gray-5 mb-2"
-								>Schedule Time in IST</span
+								>Schedule time (your local time)</span
 							>
 							<DateTimePicker v-model="targetDateTime" />
 						</div>
@@ -252,8 +248,7 @@
 					title="Schedule time must be at least 30 minutes from now to allow for bench deployment."
 					type="warning"
 					class="my-4"
-				>
-				</AlertBanner>
+				> </AlertBanner>
 				<AlertBanner
 					v-if="skipBackups"
 					title="Backups will not be taken during the upgrade process and in case of
@@ -336,14 +331,16 @@
 </template>
 
 <script>
-import { getCachedDocumentResource, LoadingIndicator } from 'frappe-ui';
-import { toast } from 'vue-sonner';
-import AlertBanner from '../AlertBanner.vue';
-import { DateTimePicker } from 'frappe-ui';
-import dayjs from '@/utils/dayjs';
+import {
+	DateTimePicker,
+	getCachedDocumentResource,
+	LoadingIndicator,
+} from 'frappe-ui'
+import { toast } from 'vue-sonner'
+import dayjs, { serverTimezone } from '@/utils/dayjs'
+import AlertBanner from '../AlertBanner.vue'
 
-const PICKER_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
-const IST_TIMEZONE = 'Asia/Calcutta';
+const PICKER_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss'
 
 export default {
 	name: 'SiteVersionUpgradeDialog',
@@ -370,7 +367,7 @@ export default {
 			customAppSources: {}, // { app_name: { branch, source } }
 			appBranches: {},
 			loadingBranches: {},
-		};
+		}
 	},
 
 	computed: {
@@ -378,41 +375,41 @@ export default {
 			return (
 				this.$resources.checkExistingBench?.loading ||
 				this.$resources.checkAppCompatibility?.loading
-			);
+			)
 		},
 		nextVersion() {
-			const nextNumber = Number(this.$site.doc?.version.split(' ')[1]);
+			const nextNumber = Number(this.$site.doc?.version.split(' ')[1])
 			if (
 				isNaN(nextNumber) ||
 				this.$site.doc?.version === this.$site.doc?.latest_frappe_version
 			)
-				return null;
+				return null
 
-			return `Version ${nextNumber + 1}`;
+			return `Version ${nextNumber + 1}`
 		},
 		message() {
 			if (this.$site.doc?.version === this.$site.doc?.latest_frappe_version) {
-				return 'This site is already on the latest version.';
+				return 'This site is already on the latest version.'
 			} else if (this.$site.doc?.version === 'Nightly') {
-				return "This site is on a nightly version and doesn't need to be upgraded.";
+				return "This site is on a nightly version and doesn't need to be upgraded."
 			}
-			return '';
+			return ''
 		},
 		parsedTargetDateTime() {
-			if (!this.targetDateTime) return null;
+			if (!this.targetDateTime) return null
 
-			const localTimezone = dayjs.tz.guess();
+			const localTimezone = dayjs.tz.guess()
 			return dayjs.tz(
 				this.targetDateTime,
 				PICKER_DATETIME_FORMAT,
 				localTimezone,
-			);
+			)
 		},
-		datetimeInIST() {
-			if (!this.parsedTargetDateTime) return null;
+		datetimeOnServer() {
+			if (!this.parsedTargetDateTime) return null
 			return this.parsedTargetDateTime
-				.tz(IST_TIMEZONE)
-				.format('YYYY-MM-DDTHH:mm');
+				.tz(serverTimezone())
+				.format('YYYY-MM-DDTHH:mm')
 		},
 		errorMessage() {
 			return (
@@ -420,47 +417,47 @@ export default {
 				this.$resources.checkExistingBench.error ||
 				this.$resources.checkAppCompatibility.error ||
 				this.$resources.createPrivateBench.error
-			);
+			)
 		},
 		$site() {
-			return getCachedDocumentResource('Site', this.site);
+			return getCachedDocumentResource('Site', this.site)
 		},
 		hasValidCustomAppSources() {
 			// Only site custom apps need mandatory branch selection
-			const siteCustomApps = this.appCompatibility.site_custom_apps || [];
-			if (siteCustomApps.length === 0) return true;
+			const siteCustomApps = this.appCompatibility.site_custom_apps || []
+			if (siteCustomApps.length === 0) return true
 
 			return siteCustomApps.every((app) => {
-				const branch = this.customAppSources[app.app]?.branch;
-				return branch ? true : false;
-			});
+				const branch = this.customAppSources[app.app]?.branch
+				return branch ? true : false
+			})
 		},
 		isScheduleTimeValid() {
 			// Atleast 30 mins from now for deploying bench
-			if (!this.targetDateTime) return true;
+			if (!this.targetDateTime) return true
 
 			if (!this.selectedReleaseGroup) {
-				const localTimezone = dayjs.tz.guess();
-				const minimumTime = dayjs().tz(localTimezone).add(30, 'minute');
-				return this.parsedTargetDateTime.isAfter(minimumTime);
+				const localTimezone = dayjs.tz.guess()
+				const minimumTime = dayjs().tz(localTimezone).add(30, 'minute')
+				return this.parsedTargetDateTime.isAfter(minimumTime)
 			}
 
-			return true;
+			return true
 		},
 
 		disableButton() {
 			if (!this.newReleaseGroupTitle || !this.hasValidCustomAppSources) {
-				return true;
+				return true
 			}
 			if (!this.targetDateTime) {
-				return false;
+				return false
 			}
-			return !this.isScheduleTimeValid;
+			return !this.isScheduleTimeValid
 		},
 	},
 	resources: {
 		versionUpgrade() {
-			const destination_group = this.selectedReleaseGroup;
+			const destination_group = this.selectedReleaseGroup
 			return {
 				url: 'press.api.version_upgrade.version_upgrade',
 				params: {
@@ -468,19 +465,19 @@ export default {
 					destination_group: destination_group,
 					skip_failing_patches: this.skipFailingPatches,
 					skip_backups: this.skipBackups,
-					scheduled_datetime: this.datetimeInIST,
+					scheduled_datetime: this.datetimeOnServer,
 				},
 				onSuccess: (data) => {
 					toast.success(
 						"Site's version upgrade has been scheduled. Follow it on the Updates tab.",
-					);
-					this.show = false;
+					)
+					this.show = false
 					this.$router.push({
 						name: 'Site Detail Updates',
 						params: { name: this.site },
-					});
+					})
 				},
-			};
+			}
 		},
 
 		checkExistingBench() {
@@ -492,30 +489,30 @@ export default {
 				},
 				auto: !this.$site.doc?.group_public,
 				onSuccess: (data) => {
-					const benches = data.benches || [];
+					const benches = data.benches || []
 
 					if (benches.length) {
-						this.hasExistingBenchOptions = true;
-						this.upgradeStep = 'ready_to_upgrade';
+						this.hasExistingBenchOptions = true
+						this.upgradeStep = 'ready_to_upgrade'
 					} else {
-						this.$resources.checkAppCompatibility.fetch();
-						return;
+						this.$resources.checkAppCompatibility.fetch()
+						return
 					}
 
 					this.upgradeBenchOptions = benches.map((bench) => ({
 						label: bench.release_group_title || bench.bench_name,
 						value: bench.release_group,
-					}));
+					}))
 
 					if (this.upgradeBenchOptions.length === 1) {
-						this.selectedReleaseGroup = this.upgradeBenchOptions[0].value;
-						this.selectedReleaseGroupTitle = this.upgradeBenchOptions[0].label;
+						this.selectedReleaseGroup = this.upgradeBenchOptions[0].value
+						this.selectedReleaseGroupTitle = this.upgradeBenchOptions[0].label
 					} else {
-						this.selectedReleaseGroup = null;
-						this.selectedReleaseGroupTitle = null;
+						this.selectedReleaseGroup = null
+						this.selectedReleaseGroupTitle = null
 					}
 				},
-			};
+			}
 		},
 		checkAppCompatibility() {
 			return {
@@ -525,14 +522,14 @@ export default {
 					version: this.$site.doc?.version,
 				},
 				onSuccess: (data) => {
-					this.appCompatibility = data;
-					this.upgradeStep = 'ready_to_upgrade';
+					this.appCompatibility = data
+					this.upgradeStep = 'ready_to_upgrade'
 
 					if (!data.can_upgrade) {
-						toast.error('Migration blocked - incompatible apps found');
+						toast.error('Migration blocked - incompatible apps found')
 					}
 				},
-			};
+			}
 		},
 		createPrivateBench() {
 			return {
@@ -543,72 +540,72 @@ export default {
 						params: {
 							name: data,
 						},
-					});
+					})
 					toast.success('New bench deployment started', {
 						description: `Site app versions will be upgraded after successful deployment.`,
-					});
-					this.show = false;
+					})
+					this.show = false
 				},
-			};
+			}
 		},
 		branches() {
 			return {
 				url: 'press.api.github.branches',
-			};
+			}
 		},
 	},
 	watch: {
 		selectedReleaseGroup(value) {
 			const selectedBench = this.upgradeBenchOptions.find(
 				(bench) => bench.value === value,
-			);
-			this.selectedReleaseGroupTitle = selectedBench?.label || null;
+			)
+			this.selectedReleaseGroupTitle = selectedBench?.label || null
 		},
 	},
 	methods: {
 		updateCustomAppSource(app, field, value) {
-			const appName = app.app;
+			const appName = app.app
 			if (!this.customAppSources[appName]) {
-				this.customAppSources[appName] = { branch: '' };
+				this.customAppSources[appName] = { branch: '' }
 			}
-			this.customAppSources[appName][field] = value;
+			this.customAppSources[appName][field] = value
 		},
 		async fetchAppBranches(app) {
-			this.loadingBranches[app.app] = true;
+			this.loadingBranches[app.app] = true
 			try {
 				const data = await this.$resources.branches.fetch({
 					owner: app.repository_owner,
 					name: app.repository,
 					app_source: app.source || '',
-				});
-				this.appBranches[app.app] = (data || []).map((branch) => branch.name);
+				})
+				this.appBranches[app.app] = (data || []).map((branch) => branch.name)
 			} catch (error) {
-				toast.error(`Failed to fetch branches for ${app.title}`);
+				toast.error(`Failed to fetch branches for ${app.title}`)
 			} finally {
-				this.loadingBranches[app.app] = false;
+				this.loadingBranches[app.app] = false
 			}
 		},
 		async handleUpgradeSubmit() {
 			if (this.selectedReleaseGroup) {
 				// Move Site to existing bench
-				this.$resources.versionUpgrade.submit();
+				this.$resources.versionUpgrade.submit()
 			} else {
 				// handle new bench deploy
-				const custom_app_sources = [];
+				const custom_app_sources = []
 				const custom_apps = [
 					...this.appCompatibility.site_custom_apps,
 					...this.appCompatibility.other_custom_apps_on_rg,
-				];
+				]
 				custom_apps.forEach((app) => {
-					let branch = this.customAppSources[app.app]?.branch || '';
+					let branch = this.customAppSources[app.app]?.branch || ''
 					if (branch) {
 						custom_app_sources.push({
 							app: app.app,
 							branch: this.customAppSources[app.app]?.branch || app.branch,
 							repository_url: app.repository_url,
-						});
+						})
 					}
-				});
+				})
 
 				try {
 					await this.$resources.createPrivateBench.fetch({
@@ -616,34 +613,34 @@ export default {
 						version: this.$site.doc?.version,
 						release_group_title: this.newReleaseGroupTitle,
 						custom_app_sources: custom_app_sources,
-						scheduled_time: this.datetimeInIST,
+						scheduled_time: this.datetimeOnServer,
 						skip_failing_patches: this.skipFailingPatches,
 						skip_backups: this.skipBackups,
-					});
+					})
 				} catch (error) {
-					toast.error('Failed to create bench');
+					toast.error('Failed to create bench')
 				}
 			}
 		},
 		resetValues() {
-			this.targetDateTime = null;
-			this.skipBackups = false;
-			this.skipFailingPatches = false;
-			this.upgradeStep = null;
-			this.upgradeBenchOptions = [];
-			this.selectedReleaseGroup = null;
-			this.selectedReleaseGroupTitle = null;
+			this.targetDateTime = null
+			this.skipBackups = false
+			this.skipFailingPatches = false
+			this.upgradeStep = null
+			this.upgradeBenchOptions = []
+			this.selectedReleaseGroup = null
+			this.selectedReleaseGroupTitle = null
 			this.appCompatibility = {
 				incompatible: [],
 				site_custom_apps: [],
 				other_custom_apps_on_rg: [],
 				can_upgrade: false,
-			};
-			this.newReleaseGroupTitle = '';
-			this.customAppSources = {};
-			this.appBranches = {};
-			this.loadingBranches = {};
+			}
+			this.newReleaseGroupTitle = ''
+			this.customAppSources = {}
+			this.appBranches = {}
+			this.loadingBranches = {}
 		},
 	},
-};
+}
 </script>

@@ -384,7 +384,7 @@ import {
 	getCachedDocumentResource,
 	Select,
 } from 'frappe-ui'
-import { dayjsIST } from '../../utils/dayjs'
+import { dayjsServer } from '../../utils/dayjs'
 import AlertBanner from '../AlertBanner.vue'
 import GenericList from '../GenericList.vue'
 
@@ -452,7 +452,8 @@ export default {
 				onSuccess: (result) => {
 					// The plan is created against this server, and the backend checks
 					// again that it still has room when the move runs.
-					this.selectedServerToMoveTo = result?.message?.destination_server?.name
+					this.selectedServerToMoveTo =
+						result?.message?.destination_server?.name
 				},
 			}
 		},
@@ -472,7 +473,7 @@ export default {
 								? null
 								: this.newBenchGroupName,
 							skip_failing_patches: this.skipFailingPatches,
-							scheduled_time: this.scheduledTimeInIST,
+							scheduled_time: this.scheduledTimeOnServer,
 							cluster: this.selectedRegion,
 						},
 					}
@@ -676,9 +677,9 @@ export default {
 					: 'Site will be unavailable during this process.',
 			}[this.selectedMigrationMode]
 		},
-		scheduledTimeInIST() {
+		scheduledTimeOnServer() {
 			if (!this.scheduledTime) return
-			return dayjsIST(this.scheduledTime).format('YYYY-MM-DDTHH:mm')
+			return dayjsServer(this.scheduledTime).format('YYYY-MM-DDTHH:mm')
 		},
 	},
 	methods: {

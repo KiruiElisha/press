@@ -16,11 +16,11 @@
 </template>
 
 <script>
-import { Button, DateRangePicker, Dropdown } from 'frappe-ui';
-import dayjs, { dayjsIST, dayjsLocal } from '../utils/dayjs';
+import { Button, DateRangePicker, Dropdown } from 'frappe-ui'
+import dayjs, { dayjsLocal, dayjsServer } from '../utils/dayjs'
 
-const DATE = 'YYYY-MM-DD';
-const SERVER_DATETIME = 'YYYY-MM-DD HH:mm:ss.SSS';
+const DATE = 'YYYY-MM-DD'
+const SERVER_DATETIME = 'YYYY-MM-DD HH:mm:ss.SSS'
 
 // Each preset ends today, so its range moves forward with the calendar
 const PRESETS = [
@@ -29,29 +29,29 @@ const PRESETS = [
 	{ label: 'Last 14 days', days: 14 },
 	{ label: 'Last 30 days', days: 30 },
 	{ label: 'Last 90 days', days: 90 },
-];
+]
 
 // The user picks days in their own timezone, but the server stores
-// datetimes in Asia/Calcutta. Convert the bounds of each day.
+// datetimes in its own timezone. Convert the bounds of each day.
 function dayStart(date) {
-	return dayjsIST(dayjs(date).startOf('day')).format(SERVER_DATETIME);
+	return dayjsServer(dayjs(date).startOf('day')).format(SERVER_DATETIME)
 }
 
 function dayEnd(date) {
-	return dayjsIST(dayjs(date).endOf('day')).format(SERVER_DATETIME);
+	return dayjsServer(dayjs(date).endOf('day')).format(SERVER_DATETIME)
 }
 
 function localDate(serverDatetime) {
-	return dayjsLocal(serverDatetime).format(DATE);
+	return dayjsLocal(serverDatetime).format(DATE)
 }
 
 function presetStart(preset) {
-	return dayStart(dayjs().subtract(preset.days - 1, 'day'));
+	return dayStart(dayjs().subtract(preset.days - 1, 'day'))
 }
 
 // A preset has no upper bound, so the jobs from after midnight still show
 function presetFilter(preset) {
-	return ['>=', presetStart(preset)];
+	return ['>=', presetStart(preset)]
 }
 
 export default {
@@ -68,72 +68,72 @@ export default {
 		Dropdown,
 	},
 	data() {
-		return { activePreset: null };
+		return { activePreset: null }
 	},
 	mounted() {
-		this.activePreset = this.matchingPreset();
+		this.activePreset = this.matchingPreset()
 		// Move the preset to the new day if the page stays open past midnight
 		this.timer = setInterval(() => {
-			if (!this.activePreset) return;
-			const filter = presetFilter(this.activePreset);
+			if (!this.activePreset) return
+			const filter = presetFilter(this.activePreset)
 			if (filter[1] !== this.modelValue?.[1]) {
-				this.$emit('update:modelValue', filter);
+				this.$emit('update:modelValue', filter)
 			}
-		}, 60 * 1000);
+		}, 60 * 1000)
 	},
 	beforeUnmount() {
-		clearInterval(this.timer);
+		clearInterval(this.timer)
 	},
 	watch: {
 		modelValue() {
-			if (!this.modelValue) this.activePreset = null;
+			if (!this.modelValue) this.activePreset = null
 		},
 	},
 	computed: {
 		pickerValue() {
-			const [operator, value] = this.modelValue || [];
+			const [operator, value] = this.modelValue || []
 			if (operator === '>=') {
-				return `${localDate(value)},${dayjs().format(DATE)}`;
+				return `${localDate(value)},${dayjs().format(DATE)}`
 			}
 			if (operator === 'between') {
-				return value.map(localDate).join(',');
+				return value.map(localDate).join(',')
 			}
-			return '';
+			return ''
 		},
 		label() {
-			const [operator, value] = this.modelValue || [];
+			const [operator, value] = this.modelValue || []
 			if (operator === '>=') {
-				const preset = this.activePreset || this.matchingPreset();
-				if (preset) return preset.label;
-				return `Since ${dayjsLocal(value).format('D MMM YYYY')}`;
+				const preset = this.activePreset || this.matchingPreset()
+				if (preset) return preset.label
+				return `Since ${dayjsLocal(value).format('D MMM YYYY')}`
 			}
 			if (operator === 'between') {
-				const [from, to] = value.map(dayjsLocal);
-				if (from.isSame(to, 'day')) return from.format('D MMM YYYY');
-				return `${from.format('D MMM')} – ${to.format('D MMM YYYY')}`;
+				const [from, to] = value.map(dayjsLocal)
+				if (from.isSame(to, 'day')) return from.format('D MMM YYYY')
+				return `${from.format('D MMM')} – ${to.format('D MMM YYYY')}`
 			}
-			return this.placeholder;
+			return this.placeholder
 		},
 	},
 	methods: {
 		matchingPreset() {
-			const [operator, value] = this.modelValue || [];
-			if (operator !== '>=') return null;
-			return PRESETS.find((preset) => presetStart(preset) === value) || null;
+			const [operator, value] = this.modelValue || []
+			if (operator !== '>=') return null
+			return PRESETS.find((preset) => presetStart(preset) === value) || null
 		},
 		onPick(value) {
-			this.activePreset = null;
-			if (!value) return this.$emit('update:modelValue', '');
-			const [from, to] = value.split(',');
-			this.$emit('update:modelValue', ['between', [dayStart(from), dayEnd(to)]]);
+			this.activePreset = null
+			if (!value) return this.$emit('update:modelValue', '')
+			const [from, to] = value.split(',')
+			this.$emit('update:modelValue', ['between', [dayStart(from), dayEnd(to)]])
 		},
 		dropdownOptions(togglePopover) {
 			return [
 				...PRESETS.map((preset) => ({
 					label: preset.label,
 					onClick: () => {
-						this.activePreset = preset;
-						this.$emit('update:modelValue', presetFilter(preset));
+						this.activePreset = preset
+						this.$emit('update:modelValue', presetFilter(preset))
 					},
 				})),
 				{
@@ -146,8 +146,8 @@ export default {
 					condition: () => !!this.modelValue,
 					onClick: () => this.$emit('update:modelValue', ''),
 				},
-			];
+			]
 		},
 	},
-};
+}
 </script>

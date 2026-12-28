@@ -2864,7 +2864,7 @@ class Site(Document, TagHelpers):
 		:returns: True if value has changed
 		"""
 		# Validate timezone string
-		# Empty string is fine, since we default to IST
+		# Empty string is fine, since we default to the system timezone
 		if timezone:
 			try:
 				pytz.timezone(timezone)
@@ -3845,7 +3845,6 @@ class Site(Document, TagHelpers):
 		anywhere else.
 		"""
 		from press.press.doctype.site_update.site_update import (
-			DEFAULT_SITE_TIMEZONE,
 			get_deploy_hour_windows,
 		)
 
@@ -3862,7 +3861,7 @@ class Site(Document, TagHelpers):
 			}
 
 		return {
-			"timezone": self.timezone or DEFAULT_SITE_TIMEZONE,
+			"timezone": self.timezone or get_system_timezone(),
 			"windows": get_deploy_hour_windows(),
 		}
 

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import os
+import time
 from datetime import datetime, timedelta
 from typing import ClassVar
 from unittest.mock import Mock, patch
@@ -17,6 +19,7 @@ from press.api.analytics import (
 	ResourceType,
 	SlowLogGroupByChart,
 	align_to_quarter_hour,
+	get_uptime,
 	get_weekly_installs,
 	plausible_analytics,
 )
@@ -27,6 +30,28 @@ from press.press.doctype.marketplace_app.test_marketplace_app import (
 )
 
 TIMEZONE = "Asia/Kolkata"
+
+
+class TestUptimeTimezone(FrappeTestCase):
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_uptime_dates_are_right_whatever_timezone_the_press_host_runs_in(self):
+		moment = datetime(2026, 12, 28, 8, 0, tzinfo=pytz_timezone("UTC"))
+		answer = {"data": {"result": [{"values": [[moment.timestamp(), "1"]]}]}}
+		self.addCleanup(time.tzset)
+		with (
+			patch.dict(os.environ, {"TZ": "Africa/Nairobi"}),
+			patch("press.api.analytics.frappe.db.get_single_value", return_value="monitor.example.test"),
+			patch("press.api.analytics.get_decrypted_password", return_value="secret"),
+			patch("press.api.analytics.requests.get", return_value=Mock(json=lambda: answer)),
+		):
+			time.tzset()
+			buckets = get_uptime(
+				"site.example.test", "Africa/Nairobi", moment - timedelta(hours=2), moment, 60
+			)
+
+		self.assertEqual(str(buckets[0].date), "2026-12-28 11:00:00+03:00")
 
 
 class TestAlignToQuarterHour(FrappeTestCase):

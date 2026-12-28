@@ -13,7 +13,7 @@ import frappe.utils
 import pytz
 from frappe.core.utils import find
 from frappe.model.document import Document
-from frappe.utils import convert_utc_to_system_timezone
+from frappe.utils import convert_utc_to_system_timezone, get_system_timezone
 from frappe.utils.caching import site_cache
 from frappe.utils.data import cint
 
@@ -53,9 +53,6 @@ STATEMENT_TIME_BUMP_SIZE_MB = 2 * 1024
 # and the migration runs there. Everything before it, the backup included, leaves the site
 # untouched — if the backup fails, the job stops and never gets here.
 POINT_OF_NO_RETURN_STEP = "Move Site"
-
-# The scheduler falls back to this when the agent did not report a timezone yet.
-DEFAULT_SITE_TIMEZONE = "Asia/Kolkata"
 
 
 class SiteUpdate(Document):
@@ -1133,7 +1130,7 @@ def is_site_in_deploy_hours(site: Site):
 	if site.is_standby:
 		return True
 	server_time = datetime.now()
-	timezone = site.timezone or DEFAULT_SITE_TIMEZONE
+	timezone = site.timezone or get_system_timezone()
 	site_timezone = pytz.timezone(timezone)
 	site_time = server_time.astimezone(site_timezone)
 	deploy_hours = frappe.get_hooks("deploy_hours")

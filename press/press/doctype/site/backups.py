@@ -14,6 +14,7 @@ from typing import Literal
 import frappe
 import pytz
 from frappe.query_builder import CustomFunction
+from frappe.utils import get_system_timezone
 
 from press.exceptions import SiteUpdateInProgress
 from press.press.doctype.press_settings.press_settings import PressSettings
@@ -280,7 +281,7 @@ class ScheduledBackupJob:
 		return should_take_offsite_backup(site.name, day, self.offsite_setup, self.sites_without_offsite)
 
 	def get_site_time(self, site: frappe._dict) -> datetime:
-		timezone = site.timezone or "Asia/Kolkata"
+		timezone = site.timezone or get_system_timezone()
 		site_timezone = pytz.timezone(timezone)
 		return self.server_time.astimezone(site_timezone)
 
